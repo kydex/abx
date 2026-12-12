@@ -76,9 +76,16 @@ if $in_git && [ "$mode" = release ]; then
     # List every tag on HEAD instead of git describe: describe needs --tags
     # to see lightweight tags and picks an arbitrary one when several exist.
     head_tags=$(git -C "$root" tag --points-at HEAD)
-    if ! printf '%s\n' "$head_tags" | grep -qxF -- "$tag"; then
+    # Here-string, not a pipe: grep -q exits on the first match, printf would
+    # take SIGPIPE, and pipefail would reject a tag that is present. Many tags
+    # on HEAD make that race reproducible.
+    if ! grep -qxF -- "$tag" <<< "$head_tags"; then
         found=${head_tags:-none}
         found=$(printf '%s' "$found" | tr '\n' ' ')
+        # A HEAD can carry hundreds of tags; keep the diagnostic bounded.
+        if [ ${#found} -gt 400 ]; then
+            found="${found:0:400}..."
+        fi
         printf 'error: HEAD is not tagged %s (tags on HEAD: %s); tag the release commit before packaging\n' "$tag" "$found" >&2
         exit 2
     fi

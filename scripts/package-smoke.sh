@@ -169,7 +169,9 @@ for name in "abx-$version-linux-amd64" "abx-$version-source"; do
         printf 'error: %s lists %s members, %s entries extracted\n' "$name.tar.gz" "$members" "$unpacked" >&2
         exit 1
     fi
-    if printf '%s\n' "$listing" | grep -qvE "^$name(/|$)"; then
+    # Here-string, not a pipe: grep -q exits at the first offending member and
+    # the writer would take SIGPIPE under pipefail.
+    if grep -qvE "^$name(/|$)" <<< "$listing"; then
         printf 'error: %s contains a member outside %s/\n' "$name.tar.gz" "$name" >&2
         exit 1
     fi

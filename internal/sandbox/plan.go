@@ -166,14 +166,18 @@ func compatibilityTarget(target string) bool {
 // exactly that tree. The link itself sits at the root of the sandbox tree, so
 // its text resolves from "/": anchoring the check at the mount point made
 // "usr/bin/../../etc" look like /usr/etc, while the kernel reads it as /etc.
-// A link that is absolute, option-like, or that climbs out with .., resolves
-// outside the mounted tree or reads as an argument to Bubblewrap, so the agent
-// would find no binaries and no error would say why; refusing it here names the
-// cause instead of producing a silently broken sandbox.
+// A link that is absolute or climbs out with .. resolves outside the mounted
+// tree, so the agent would find no binaries and no error would say why.
+// Option-like text is refused as a guard: Bubblewrap's --symlink takes its two
+// operands unconditionally today, but a leading '-' in an argument ABX
+// generates is cheap to exclude, and a future argument order could turn it
+// into an option. Refusing these here names the cause instead of producing a
+// silently broken sandbox.
 //
-// The first guard carries one case the Rel check does not: an absolute text
-// that stays inside the tree, "/usr/bin", passes Rel, while the relative
-// convention above refuses it. Every other guard case fails Rel as well.
+// The first guard carries the cases the Rel check does not: absolute text
+// that stays inside the tree ("/usr/bin") and option-like text that cleans
+// into it ("-/../usr/bin") both pass Rel, while the first guard refuses them.
+// Empty text and text climbing out with .. fail Rel as well.
 func compatibilitySourceKeptInUsr(source string) bool {
 	if source == "" || filepath.IsAbs(source) || strings.HasPrefix(source, "-") {
 		return false

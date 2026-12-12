@@ -134,16 +134,21 @@ func TestProbeInvocationRejectsWrongArgumentCount(t *testing.T) {
 		t.Skip("public CLI requires a non-root user")
 	}
 	for _, tc := range []struct {
-		name   string
-		args   []string
-		status int
+		name       string
+		args       []string
+		status     int
+		wantStderr string
 	}{
-		{"missing payload", []string{"__probe"}, 2},
-		{"extra arguments", []string{"__probe", "{}", "extra"}, 2},
+		{"missing payload", []string{"__probe"}, 2, "invalid private probe invocation"},
+		{"extra arguments", []string{"__probe", "{}", "extra"}, 2, "invalid private probe invocation"},
+		// Valid arity with a payload that cannot run on the host reaches
+		// probe.Run. If the dispatch were removed, cli.Parse would reject the
+		// private command with status 2 instead.
+		{"payload refused outside the sandbox", []string{"__probe", "{}"}, 1, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
-			if status := Run(context.Background(), tc.args, bwrap.Stdio{Out: &out, Err: &stderr}); status != tc.status || out.Len() != 0 || stderr.Len() == 0 {
+			if status := Run(context.Background(), tc.args, bwrap.Stdio{Out: &out, Err: &stderr}); status != tc.status || out.Len() != 0 || stderr.Len() == 0 || !strings.Contains(stderr.String(), tc.wantStderr) {
 				t.Fatalf("probe invocation = status %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 			}
 		})

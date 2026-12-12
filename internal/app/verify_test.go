@@ -258,6 +258,25 @@ func TestCheckDeadlineNamesPhase(t *testing.T) {
 	}
 }
 
+// A context error joined with another cause must keep both: replacing the
+// error with ctxErr alone silently drops the cleanup failure.
+func TestCancellationErrorKeepsJoinedCauses(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	cleanup := errors.New("close probe file")
+	got := cancellationError(ctx, "running the sandbox", errors.Join(ctx.Err(), cleanup))
+	if !errors.Is(got, context.Canceled) || !errors.Is(got, cleanup) {
+		t.Fatalf("cancellation error lost a cause: %v", got)
+	}
+	if !strings.Contains(got.Error(), "execution cancelled during running the sandbox") ||
+		!strings.Contains(got.Error(), "close probe file") {
+		t.Fatalf("cancellation error text = %q", got)
+	}
+	if plain := cancellationError(ctx, "phase", errors.New("plain")); plain == nil || plain.Error() != "plain" {
+		t.Fatalf("non-context error changed: %v", plain)
+	}
+}
+
 // The deadline also covers opening the tool. A deadline that expires there
 // must use the same wording as the post-revalidation timeout check.
 func TestVerifyToolOpenDeadlineReportsCancellation(t *testing.T) {

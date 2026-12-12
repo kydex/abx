@@ -139,7 +139,10 @@ func checkDeadline(ctx context.Context, phase string) error {
 
 func cancellationError(ctx context.Context, phase string, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil && errors.Is(err, ctxErr) {
-		return fmt.Errorf("execution cancelled during %s: %w", phase, ctxErr)
+		// Annotate the original error instead of replacing it with ctxErr:
+		// a joined cause (a descriptor close or signal-forwarding failure)
+		// must stay in the text and in the chain.
+		return fmt.Errorf("execution cancelled during %s: %w", phase, err)
 	}
 	return err
 }

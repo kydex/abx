@@ -169,13 +169,13 @@ for name in "abx-$version-linux-amd64" "abx-$version-source"; do
         printf 'error: %s lists %s members, %s entries extracted\n' "$name.tar.gz" "$members" "$unpacked" >&2
         exit 1
     fi
-    # Here-string, not a pipe: grep -q exits at the first offending member and
-    # the writer would take SIGPIPE under pipefail.
-    # The name is literal, but the version dots are ERE wildcards: without
-    # escaping, abx-0x8x30-source/evil counts as a member of abx-0.8.30-source.
-    escaped=${name//./\\.}
-    if grep -qvE "^$escaped(/|$)" <<< "$listing"; then
-        printf 'error: %s contains a member outside %s/\n' "$name.tar.gz" "$name" >&2
+    # The prefix is literal: a regex would let version dots, or any future
+    # metacharacter, match foreign members. Here-string, not a pipe: awk exits
+    # at the first offending member and the writer would take SIGPIPE under
+    # pipefail.
+    bad=$(awk -v n="$name" '$0 != n && index($0, n "/") != 1 { print; exit }' <<< "$listing")
+    if [ -n "$bad" ]; then
+        printf 'error: %s contains a member outside %s/: %s\n' "$name.tar.gz" "$name" "$bad" >&2
         exit 1
     fi
     top=$(printf '%s\n' "$listing" | awk -F/ '{print $2}' | grep -v '^$' | LC_ALL=C sort -u | tr '\n' ' ')

@@ -11,6 +11,7 @@
 - The security guides' summary of visible host paths now states that a compatibility symlink is exposed only when it points inside `/usr`. (English and Russian.)
 - Fixed: a compatibility symlink whose text starts with `-` is refused during discovery too, matching the sandbox; a text such as `-/../usr/bin` could otherwise pass discovery and break every command later.
 - Fixed: the archive smoke check compares the expected archive prefix literally, so a foreign member can no longer pass as part of an archive; the offending member is named in the error.
+- The security guides now say the compatibility link text check is lexical: the cleaned path anchored at the sandbox root, not a symlink resolution. (English and Russian.)
 
 ## 0.8.30
 

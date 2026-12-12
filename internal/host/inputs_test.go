@@ -217,11 +217,15 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 		if err := os.Mkdir(filepath.Join(root, "usr"), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Symlink(in.account.Home, filepath.Join(root, "bin")); err != nil {
+		rel, err := filepath.Rel(root, in.account.Home)
+		if err != nil {
 			t.Fatal(err)
 		}
-		if err := in.discoverSystem(root); err == nil {
-			t.Fatal("accepted compat link into home")
+		if err := os.Symlink(rel, filepath.Join(root, "bin")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "protected data overlaps system link") {
+			t.Fatalf("accepted compat link into home: %v", err)
 		}
 	})
 	t.Run("link to non-usr system directory rejected", func(t *testing.T) {
@@ -239,6 +243,21 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 			t.Fatalf("accepted compat link to a non-usr system directory: %v", err)
 		}
 	})
+	t.Run("prefix without component boundary rejected", func(t *testing.T) {
+		in := fixture(t)
+		root := t.TempDir()
+		for _, p := range []string{"usr", "usr2/bin"} {
+			if err := os.MkdirAll(filepath.Join(root, p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Symlink("usr2/bin", filepath.Join(root, "bin")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "non-usrmerge") {
+			t.Fatalf("accepted compat link under /usr2: %v", err)
+		}
+	})
 	t.Run("option-like link text rejected", func(t *testing.T) {
 		in := fixture(t)
 		root := t.TempDir()
@@ -248,7 +267,8 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 			}
 		}
 		// The ".." makes the cleaned text look like /usr/bin even though the
-		// text starts with '-', which Bubblewrap would read as an option.
+		// text starts with '-'; the sandbox refuses option-like text, so
+		// discovery must too.
 		if err := os.Symlink("-/../usr/bin", filepath.Join(root, "bin")); err != nil {
 			t.Fatal(err)
 		}

@@ -77,8 +77,8 @@ if $in_git && [ "$mode" = release ]; then
     # to see lightweight tags and picks an arbitrary one when several exist.
     head_tags=$(git -C "$root" tag --points-at HEAD)
     # Here-string, not a pipe: grep -q exits on the first match, printf would
-    # take SIGPIPE, and pipefail would reject a tag that is present. Many tags
-    # on HEAD make that race reproducible.
+    # take SIGPIPE, and pipefail would reject a tag that is present. A tag
+    # list larger than the pipe buffer makes that race reproducible.
     if ! grep -qxF -- "$tag" <<< "$head_tags"; then
         found=${head_tags:-none}
         found=$(printf '%s' "$found" | tr '\n' ' ')

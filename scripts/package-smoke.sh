@@ -171,7 +171,10 @@ for name in "abx-$version-linux-amd64" "abx-$version-source"; do
     fi
     # Here-string, not a pipe: grep -q exits at the first offending member and
     # the writer would take SIGPIPE under pipefail.
-    if grep -qvE "^$name(/|$)" <<< "$listing"; then
+    # The name is literal, but the version dots are ERE wildcards: without
+    # escaping, abx-0x8x30-source/evil counts as a member of abx-0.8.30-source.
+    escaped=${name//./\\.}
+    if grep -qvE "^$escaped(/|$)" <<< "$listing"; then
         printf 'error: %s contains a member outside %s/\n' "$name.tar.gz" "$name" >&2
         exit 1
     fi

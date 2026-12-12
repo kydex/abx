@@ -224,6 +224,21 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 			t.Fatal("accepted compat link into home")
 		}
 	})
+	t.Run("link to non-usr system directory rejected", func(t *testing.T) {
+		in := fixture(t)
+		root := t.TempDir()
+		for _, p := range []string{"usr", "bin"} {
+			if err := os.Mkdir(filepath.Join(root, p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Symlink("bin", filepath.Join(root, "lib64")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "non-usrmerge") {
+			t.Fatalf("accepted compat link to a non-usr system directory: %v", err)
+		}
+	})
 	t.Run("link into system accepted", func(t *testing.T) {
 		in := fixture(t)
 		root := t.TempDir()

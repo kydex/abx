@@ -284,11 +284,17 @@ func TestCompatLinkIntoProtectedHomeRefused(t *testing.T) {
 		}
 	}
 	in := fixture(t)
-	rel, err := filepath.Rel(root, in.account.Home)
+	rel, err := filepath.Rel(filepath.Join(root, "usr"), in.account.Home)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Symlink(rel, filepath.Join(root, "lib64")); err != nil {
+	// The link text stays inside /usr; the escape happens through an
+	// intermediate symlink, so this case still exercises the protected-data
+	// refusal rather than the non-usrmerge rule.
+	if err := os.Symlink(rel, filepath.Join(root, "usr", "escape")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("usr/escape", filepath.Join(root, "lib64")); err != nil {
 		t.Fatal(err)
 	}
 	if err := in.discoverSystem(root); err == nil ||

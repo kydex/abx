@@ -17,10 +17,11 @@ type systemLayout struct {
 	// usr is required and must be a directory: without it the sandbox has no
 	// userspace to run anything in.
 	usr string
-	// compat are the compatibility directories. Each may be absent or a
-	// relative symlink whose target resolves under an already-discovered
-	// mounted system source (normally /usr; a real non-usrmerge compat
-	// directory also qualifies).
+	// compat are the compatibility directories. Each may be absent, a real
+	// directory (mounted as its own system source), or a relative symlink
+	// whose text points inside /usr. A non-usrmerge link to another
+	// compatibility directory is refused: the sandbox only accepts link
+	// text inside /usr, and taking it here would break every command later.
 	compat []string
 	// etc are optional file and directory names under /etc.
 	etc []string
@@ -82,6 +83,15 @@ func (in *Inputs) discoverLayout(root string, layout systemLayout) error {
 			}
 			if filepath.IsAbs(link) {
 				return fmt.Errorf("compat system link %q must be relative, not %q", path, link)
+			}
+			// The sandbox resolves this text from its own root and accepts
+			// only a target inside the mounted /usr. A non-usrmerge link to
+			// another compatibility directory would pass discovery and then
+			// be refused while building the plan, leaving every command
+			// broken with an error that names /usr instead of the layout.
+			// Refuse it here too, so both layers agree.
+			if !within(filepath.Clean("/"+link), layout.usr) {
+				return fmt.Errorf("compat system link %q points outside %s to %q; non-usrmerge compatibility links are not supported", path, layout.usr, link)
 			}
 			resolved, e := filepath.EvalSymlinks(path)
 			if e != nil {

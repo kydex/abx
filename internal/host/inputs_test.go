@@ -239,13 +239,39 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 			t.Fatalf("accepted compat link to a non-usr system directory: %v", err)
 		}
 	})
-	t.Run("link into system accepted", func(t *testing.T) {
+	t.Run("link to usr itself rejected", func(t *testing.T) {
 		in := fixture(t)
 		root := t.TempDir()
 		if err := os.Mkdir(filepath.Join(root, "usr"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.Symlink("usr", filepath.Join(root, "bin")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "not inside it") {
+			t.Fatalf("accepted compat link to /usr itself: %v", err)
+		}
+	})
+	t.Run("dangling relative link names the link", func(t *testing.T) {
+		in := fixture(t)
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, "usr"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink("missing", filepath.Join(root, "bin")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "resolve compat system link") {
+			t.Fatalf("dangling compat link misdiagnosed: %v", err)
+		}
+	})
+	t.Run("link into system accepted", func(t *testing.T) {
+		in := fixture(t)
+		root := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(root, "usr", "bin"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink("usr/bin", filepath.Join(root, "bin")); err != nil {
 			t.Fatal(err)
 		}
 		if err := in.discoverSystem(root); err != nil {

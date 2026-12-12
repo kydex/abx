@@ -7,6 +7,7 @@
 - The usage guides now say that `profile create`, not every command, creates missing storage components below the nearest existing ancestor. (English and Russian.)
 - Fixed: a cancellation that joined the context error with another cause (a descriptor close or signal-forwarding failure) now keeps both causes in the message and in the error chain.
 - The security guides now name kernel keyrings as a same-UID channel ABX does not isolate: the payload inherits the session keyring and can reach the user keyring of the same UID. (English and Russian.)
+- Fixed: host discovery now refuses a compatibility symlink that points at `/usr` itself (the sandbox already did), and resolves the link before judging its text, so a dangling link is named as unresolvable rather than as an unsupported non-usrmerge layout.
 
 ## 0.8.30
 

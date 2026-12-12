@@ -84,21 +84,27 @@ func (in *Inputs) discoverLayout(root string, layout systemLayout) error {
 			if filepath.IsAbs(link) {
 				return fmt.Errorf("compat system link %q must be relative, not %q", path, link)
 			}
-			// The sandbox resolves this text from its own root and accepts
-			// only a target inside the mounted /usr. A non-usrmerge link to
-			// another compatibility directory would pass discovery and then
-			// be refused while building the plan, leaving every command
-			// broken with an error that names /usr instead of the layout.
-			// Refuse it here too, so both layers agree.
-			if !within(filepath.Clean("/"+link), layout.usr) {
-				return fmt.Errorf("compat system link %q points outside %s to %q; non-usrmerge compatibility links are not supported", path, layout.usr, link)
-			}
+			// Resolve before judging the text: a dangling link must be named
+			// as such, not as an unsupported layout.
 			resolved, e := filepath.EvalSymlinks(path)
 			if e != nil {
 				return fmt.Errorf("resolve compat system link %q: %w", path, e)
 			}
 			if overlaps(resolved, in.account.Home) || overlaps(resolved, in.paths.Root) {
 				return fmt.Errorf("protected data overlaps system link %q", resolved)
+			}
+			// The sandbox resolves this text from its own root and accepts
+			// only a target strictly inside the mounted /usr. A non-usrmerge
+			// link to another compatibility directory would pass discovery
+			// and then be refused while building the plan, leaving every
+			// command broken with an error that names /usr instead of the
+			// layout. Refuse it here too.
+			cleaned := filepath.Clean("/" + link)
+			if !within(cleaned, layout.usr) {
+				return fmt.Errorf("compat system link %q points outside %s to %q; non-usrmerge compatibility links are not supported", path, layout.usr, link)
+			}
+			if cleaned == layout.usr {
+				return fmt.Errorf("compat system link %q points at %s itself, not inside it: %q", path, layout.usr, link)
 			}
 			if !in.withinSystemSource(resolved) {
 				return fmt.Errorf("compat system link %q resolves outside mounted system sources to %q", path, resolved)

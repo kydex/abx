@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.31
 
 - Compatibility symlinks (`/bin`, `/sbin`, `/lib`, `/lib64`) must now point inside `/usr` on the host too; a non-usrmerge host whose compatibility path is a symlink to another directory is refused during system discovery instead of failing later with a `/usr` error. Real compatibility directories are still mounted. (English and Russian.)
 - Fixed: packaging no longer rejects a correctly tagged `HEAD` when many tags point at it. `grep -q` ran in a pipeline under `pipefail`, so its early exit could surface as SIGPIPE status 141 in `package.sh` and `package-smoke.sh`; the tag list in the error message is bounded too.

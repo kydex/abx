@@ -6,6 +6,7 @@
 - Fixed: packaging no longer rejects a correctly tagged `HEAD` when many tags point at it. `grep -q` ran in a pipeline under `pipefail`, so its early exit could surface as SIGPIPE status 141 in `package.sh` and `package-smoke.sh`; the tag list in the error message is bounded too.
 - The usage guides now say that `profile create`, not every command, creates missing storage components below the nearest existing ancestor. (English and Russian.)
 - Fixed: a cancellation that joined the context error with another cause (a descriptor close or signal-forwarding failure) now keeps both causes in the message and in the error chain.
+- The security guides now name kernel keyrings as a same-UID channel ABX does not isolate: the payload inherits the session keyring and can reach the user keyring of the same UID. (English and Russian.)
 
 ## 0.8.30
 

@@ -9,6 +9,7 @@
 - The security guides now name kernel keyrings as a same-UID channel ABX does not isolate: the payload inherits the session keyring and can reach the user keyring of the same UID. (English and Russian.)
 - Fixed: host discovery now refuses a compatibility symlink that points at `/usr` itself (the sandbox already did), and resolves the link before judging its text, so a dangling link is named as unresolvable rather than as an unsupported non-usrmerge layout.
 - The security guides' summary of visible host paths now states that a compatibility symlink is exposed only when it points inside `/usr`. (English and Russian.)
+- Fixed: a compatibility symlink whose text starts with `-` is refused during discovery too, matching the sandbox; a text such as `-/../usr/bin` could otherwise pass discovery and break every command later.
 
 ## 0.8.30
 

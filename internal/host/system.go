@@ -84,6 +84,9 @@ func (in *Inputs) discoverLayout(root string, layout systemLayout) error {
 			if filepath.IsAbs(link) {
 				return fmt.Errorf("compat system link %q must be relative, not %q", path, link)
 			}
+			if strings.HasPrefix(link, "-") {
+				return fmt.Errorf("compat system link %q must not start with '-': %q", path, link)
+			}
 			// Resolve before judging the text: a dangling link must be named
 			// as such, not as an unsupported layout.
 			resolved, e := filepath.EvalSymlinks(path)

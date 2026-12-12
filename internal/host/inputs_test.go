@@ -239,6 +239,23 @@ func TestDiscoverSystemRejectsUnsafeCompatLinks(t *testing.T) {
 			t.Fatalf("accepted compat link to a non-usr system directory: %v", err)
 		}
 	})
+	t.Run("option-like link text rejected", func(t *testing.T) {
+		in := fixture(t)
+		root := t.TempDir()
+		for _, p := range []string{"usr/bin", "-"} {
+			if err := os.MkdirAll(filepath.Join(root, p), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		// The ".." makes the cleaned text look like /usr/bin even though the
+		// text starts with '-', which Bubblewrap would read as an option.
+		if err := os.Symlink("-/../usr/bin", filepath.Join(root, "bin")); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "must not start with '-'") {
+			t.Fatalf("accepted option-like compat link: %v", err)
+		}
+	})
 	t.Run("link to usr itself rejected", func(t *testing.T) {
 		in := fixture(t)
 		root := t.TempDir()

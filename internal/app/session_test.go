@@ -143,8 +143,9 @@ func TestProbeInvocationRejectsWrongArgumentCount(t *testing.T) {
 		{"extra arguments", []string{"__probe", "{}", "extra"}, 2, "invalid private probe invocation"},
 		// Valid arity with a payload that cannot run on the host reaches
 		// probe.Run. If the dispatch were removed, cli.Parse would reject the
-		// private command with status 2 instead.
-		{"payload refused outside the sandbox", []string{"__probe", "{}"}, 1, ""},
+		// private command with status 2 instead. Which payload was forwarded
+		// is not observable outside the sandbox; this pins the refusal.
+		{"payload refused outside the sandbox", []string{"__probe", "{}"}, 1, "private probe is only available inside the sandbox"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer

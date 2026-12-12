@@ -129,7 +129,7 @@ func TestInspectOutputFailureIsReported(t *testing.T) {
 	}
 }
 
-func TestProbeInvocationRejectsWrongArgumentCount(t *testing.T) {
+func TestProbeInvocationDispatch(t *testing.T) {
 	if os.Getuid() == 0 || os.Geteuid() == 0 || os.Geteuid() != os.Getuid() {
 		t.Skip("public CLI requires a non-root user")
 	}

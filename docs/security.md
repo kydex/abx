@@ -32,7 +32,7 @@ The certificate trees are mounted as whole directories. `/etc/ssl` and `/etc/pki
 
 The entire host `/etc`, host home, and host `/run` are not mounted into the sandbox. Base directories that no later mount covers stay writable inside the sandbox as ephemeral scratch; the agent can only plant files there against itself.
 
-ABX does not mount the account home as a whole. The selected profile is mounted writable; `run` and `work` additionally mount only the selected current project writable.
+ABX does not mount the account home as a whole. The selected profile is mounted writable; `run`, `work`, and `verify` additionally mount only the selected current project writable.
 
 ## Filesystem checks
 

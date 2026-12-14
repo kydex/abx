@@ -19,7 +19,7 @@ type Selection struct {
 	Reason string
 }
 
-// passwdPath is the account database ABX trusts. The owner rule and the parser
+// passwdPath is the account database ABX trusts. The mode check and the parser
 // must name the same file: two literals here would let the check drift onto one
 // file while the other is read.
 const passwdPath = "/etc/passwd"

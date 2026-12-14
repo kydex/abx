@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The usage guides now say that during preparation and cleanup ABX stops forwarding signals while the Go runtime's handlers remain, instead of claiming there is no signal handler at all. (English and Russian.)
 - The usage guides say that `inspect` Go-quotes environment values for reading, so the output must not be pasted back into a shell. (English and Russian.)
 - The manual-check guide says that fish reads the previous status as `$status`, not `$?`, so the status steps work when fish is the starting or login shell. (English and Russian.)
 - The help text now says that `-h`, `--help`, `-v`, and `--version` are recognized only as the first argument, and that run arguments for the agent follow `--`.

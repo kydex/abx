@@ -59,7 +59,7 @@ func Run(ctx context.Context, args []string, stdio bwrap.Stdio) int {
 		return status
 	}
 	if err != nil {
-		return fail(1, err, stdio)
+		return fail(1, fmt.Errorf("write %s output: %w", c.Kind, err), stdio)
 	}
 	return 0
 }

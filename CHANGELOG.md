@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: a failed write of the help or version text now names the output it tried to write, instead of a raw `write /dev/stdout` error that read like a launch failure.
 - Fixed: the probe casts `Rdev` before splitting it into major and minor numbers, so `linux/mips*` ports, where the field is 32-bit, compile again.
 
 ## 0.8.31

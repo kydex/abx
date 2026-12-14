@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the probe casts `Rdev` before splitting it into major and minor numbers, so `linux/mips*` ports, where the field is 32-bit, compile again.
+
 ## 0.8.31
 
 - Compatibility symlinks (`/bin`, `/sbin`, `/lib`, `/lib64`) must now point inside `/usr` on the host too; a non-usrmerge host whose compatibility path is a symlink to another directory is refused during system discovery instead of failing later with a `/usr` error. Real compatibility directories are still mounted. (English and Russian.)

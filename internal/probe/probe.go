@@ -278,7 +278,9 @@ func check(e Expected, obs observer) []Check {
 	add("runtime directory mount", detail == "", mountErr, detail)
 	var st unix.Stat_t
 	err = obs.statDevice("/dev/null", &st)
-	fileType, major, minor := st.Mode&unix.S_IFMT, unix.Major(st.Rdev), unix.Minor(st.Rdev)
+	// Rdev is uint32 on some ports (linux/mips) and int32 on others; the
+	// cast keeps every Linux port compiling.
+	fileType, major, minor := st.Mode&unix.S_IFMT, unix.Major(uint64(st.Rdev)), unix.Minor(uint64(st.Rdev))
 	detail = fmt.Sprintf("expected character device 1:3; observed file type=%#o device=%d:%d", fileType, major, minor)
 	add("null device", fileType == unix.S_IFCHR && major == 1 && minor == 3, err, detail)
 	for _, target := range e.ReadOnly {

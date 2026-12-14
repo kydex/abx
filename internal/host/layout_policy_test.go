@@ -31,7 +31,10 @@ func TestProjectPermissionsAreNotConstrained(t *testing.T) {
 			t.Errorf("project with mode %v refused: %v", mode, err)
 		}
 	}
-	if os.Getuid() == 0 {
+	t.Run("foreign owner", func(t *testing.T) {
+		if os.Getuid() != 0 {
+			t.Skip("changing a directory owner requires root")
+		}
 		foreign := filepath.Join(base, "foreign")
 		if err := os.Mkdir(foreign, 0o700); err != nil {
 			t.Fatal(err)
@@ -42,7 +45,7 @@ func TestProjectPermissionsAreNotConstrained(t *testing.T) {
 		if _, err := ResolveProject(foreign, home, data); err != nil {
 			t.Errorf("foreign-owned project refused: %v", err)
 		}
-	}
+	})
 }
 
 func TestDataBaseAncestorWritablePolicy(t *testing.T) {

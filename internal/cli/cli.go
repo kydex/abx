@@ -43,6 +43,8 @@ const Usage = `abx:
   abx help | -h | --help
   abx version | -v | --version
 No arguments: same as "abx help"; after run, a bare -- adds no run arguments.
+Options are recognized only as the first argument; elsewhere they are argument
+errors, and run arguments for the agent follow --.
 Storage: $XDG_DATA_HOME/abx (used only when absolute), or .local/share/abx in the passwd home.`
 
 func Parse(args []string) (Command, error) {

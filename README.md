@@ -46,6 +46,8 @@ abx_version=X.Y.Z
 sha256sum --check --ignore-missing "abx-$abx_version-SHA256SUMS"
 ```
 
+`--ignore-missing` skips archives you did not download: a partial download verifies cleanly while the ones left out stay unverified. Run it where both archives are present for a full check.
+
 To build instead of using the prebuilt binary, see [Installation](docs/installation.md#build-from-source).
 
 ## Quick start

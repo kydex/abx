@@ -189,12 +189,14 @@ for name in "abx-$version-linux-amd64" "abx-$version-source"; do
         exit 1
     fi
 done
-# Packaging must keep every shell and Python tool executable (0755) in the
-# source archive.
+# Packaging must keep every shell and Python tool at mode 0755 in the source
+# archive. "executable" alone would also accept 0700, 0750 or 0777, and 0755 is
+# the mode the project promises for scripts/*.sh.
 for tool in "$work/abx-$version-source"/scripts/*.sh "$work/abx-$version-source"/scripts/*.py; do
     [ -e "$tool" ] || continue
-    test -x "$tool" || {
-        printf 'error: %s must stay executable\n' "${tool#"$work/abx-$version-source/"}" >&2
+    mode=$(stat -c %a "$tool")
+    [ "$mode" = 755 ] || {
+        printf 'error: %s must stay 0755, not %s\n' "${tool#"$work/abx-$version-source/"}" "$mode" >&2
         exit 1
     }
 done

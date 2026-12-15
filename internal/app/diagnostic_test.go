@@ -71,6 +71,9 @@ func TestFormatPlanAppendsIsolationSummary(t *testing.T) {
 		if !strings.HasPrefix(detail, "cwd: ") || !strings.Contains(detail, "\ncommand: ") || !strings.Contains(detail, "\nmount: ") {
 			t.Fatalf("detailed plan prefix changed: %q", detail)
 		}
+		if !strings.Contains(got, "env: PWD=\"") {
+			t.Fatalf("environment line is not Go-quoted: %q", got)
+		}
 		wantWritable := "writable:\n  /home/agent\n"
 		if mode != sandbox.Shell {
 			wantWritable += "  /workspace\n"

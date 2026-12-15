@@ -984,6 +984,12 @@ func TestToolXOKAsInvokingUser(t *testing.T) {
 	if !errors.Is(err, syscall.EACCES) {
 		t.Fatalf("expected invoking-user execute denial before version check: %v", err)
 	}
+	// EACCES alone does not say which check refused: exec of the same file
+	// also fails that way when the X_OK check is removed. The message names
+	// the access check, so deleting it turns this test red.
+	if !strings.Contains(err.Error(), "access Bubblewrap executable") {
+		t.Fatalf("execute denial did not come from the access check: %v", err)
+	}
 }
 
 func TestForwardSignalFailures(t *testing.T) {

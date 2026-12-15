@@ -437,6 +437,12 @@ func TestFinishProfileCreationKeepsOutcomesDistinct(t *testing.T) {
 		strings.Contains(got.Error(), "incomplete") {
 		t.Fatalf("created profile with a later failure misreported: %v", got)
 	}
+	// A deferred close failure must not hide the hint when setup also failed.
+	if got := finishProfileCreation(base, true, true, closeErr); !errors.Is(got, base) ||
+		!errors.Is(got, closeErr) ||
+		!strings.Contains(got.Error(), "remove the profile directory before retrying") {
+		t.Fatalf("close failure hid the remove-profile hint: %v", got)
+	}
 	parentClose := fmt.Errorf("%w: close profile directory %q: %w", errProfileParentClose, "/tmp/abx/profiles", closeErr)
 	if got := finishProfileCreation(parentClose, true, true, nil); !errors.Is(got, closeErr) ||
 		!strings.Contains(got.Error(), "parent directory descriptor") ||

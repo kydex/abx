@@ -210,8 +210,12 @@ func finishProfileCreation(result error, created, profileCreated bool, closeErr 
 	creationNamed := false
 	if closeErr != nil {
 		if profileCreated {
+			// A close failure alone does not mean setup failed: the profile is
+			// usable. But when result already carries a setup error, the hint
+			// to remove the profile must survive the close message.
+			setupFailed := result != nil
 			result = errors.Join(result, fmt.Errorf("profile was created, but its directory descriptor could not be closed: %w", closeErr))
-			creationNamed = true
+			creationNamed = !setupFailed
 		} else {
 			result = errors.Join(result, closeErr)
 		}

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `profile create` keeps the instruction to remove a created profile directory when a setup failure and a descriptor close failure happen together.
 - Fixed: when the Bubblewrap version probe writes past the output limit, the failure now names the limit instead of only the SIGPIPE status it caused.
 
 ## 0.8.32

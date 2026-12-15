@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.32
 
 - The READMEs repeat the installation guide's caveat: `sha256sum --check --ignore-missing` verifies only the archives you downloaded, so a partial download verifies cleanly while the rest stay unverified. (English and Russian.)
 - The security guides now list `verify` among the commands that mount the current project writable, matching the table earlier in the same document. (English and Russian.)

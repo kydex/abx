@@ -222,7 +222,7 @@ The output contains:
 - an isolation summary;
 - writable and private sandbox paths, the private tmpfs sizes, and the base directories left as writable scratch.
 
-`inspect` is useful for understanding what ABX intends to launch. It is not a runtime verification of the sandbox. Mount modes and tmpfs sizes are shown only when explicitly set; omitted modes do not mean `0000` permissions. Environment values are Go-quoted for reading, not shell-quoted: do not paste the output back into a shell.
+`inspect` is useful for understanding what ABX intends to launch. It is not a runtime verification of the sandbox. Mount modes and tmpfs sizes are shown only when explicitly set; omitted modes do not mean `0000` permissions. The whole output is Go-quoted for reading, not shell-quoted: do not paste it back into a shell.
 
 ## Verify the sandbox
 

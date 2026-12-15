@@ -370,6 +370,18 @@ func TestStartCommandDoesNotStartCancelled(t *testing.T) {
 	}
 }
 
+// execute must return a start failure with its own wording, not the raw exec
+// error: startCommand is tested directly above, but nothing called execute with
+// a command that cannot start.
+func TestExecuteReportsStartFailure(t *testing.T) {
+	status, err := execute(context.Background(),
+		exec.Command(filepath.Join(t.TempDir(), "missing")),
+		Stdio{Out: io.Discard, Err: io.Discard})
+	if status != 1 || err == nil || !strings.Contains(err.Error(), "start Bubblewrap") {
+		t.Fatalf("start failure = status %d, %v", status, err)
+	}
+}
+
 // versionOK is a test-only shorthand for the production version check.
 func versionOK(s string) bool { return validateVersion(s) == nil }
 

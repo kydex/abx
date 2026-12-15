@@ -6,7 +6,7 @@
 - The security guides now list `verify` among the commands that mount the current project writable, matching the table earlier in the same document. (English and Russian.)
 - The usage guides now say that during preparation and cleanup ABX stops forwarding signals while the Go runtime's handlers remain, instead of claiming there is no signal handler at all. (English and Russian.)
 - The usage guides say that `inspect` Go-quotes environment values for reading, so the output must not be pasted back into a shell. (English and Russian.)
-- The manual-check guide says that fish reads the previous status as `$status`, not `$?`, so the status steps work when fish is the starting or login shell. (English and Russian.)
+- The manual-check guide says that fish reads the previous status as `$status`, not `$?`, and that the status commands must be adjusted accordingly in fish. (English and Russian.)
 - The help text now says that `-h`, `--help`, `-v`, and `--version` are recognized only as the first argument, and that run arguments for the agent follow `--`.
 - Fixed: a failed write of the help or version text now names the output it tried to write, instead of a raw `write /dev/stdout` error that read like a launch failure.
 - Fixed: the probe casts `Rdev` before splitting it into major and minor numbers, so `linux/mips*` ports, where the field is 32-bit, compile again.

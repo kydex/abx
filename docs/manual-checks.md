@@ -14,7 +14,7 @@ Use a supported non-root Linux host. Sections 1–2 prepare the disposable profi
 - **BLOCK**: copy the entire block. In particular, keep the complete `cat ... <<'SCRIPT'` block, including its closing `SCRIPT` line.
 - Do not copy prompts or expected output. Do not paste the whole document at once.
 - `abx shell`, `abx work`, `exec /bin/sh`, and `exit` change the shell or session. They always appear separately below.
-- Fish is fine as the starting shell; in fish read the previous status as `$status`, not `$?`. Once a sandbox opens, it may start fish again; switch with the separate `exec /bin/sh` command before continuing.
+- Fish is fine as the starting shell; in fish, replace `"$?"` with `$status` in the status commands below. Once a sandbox opens, it may start fish again; switch with the separate `exec /bin/sh` command before continuing.
 
 ## 1. Prepare on the host
 

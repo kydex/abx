@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: when the Bubblewrap version probe writes past the output limit, the failure now names the limit instead of only the SIGPIPE status it caused.
+
 ## 0.8.32
 
 - The READMEs repeat the installation guide's caveat: `sha256sum --check --ignore-missing` verifies only the archives you downloaded, so a partial download verifies cleanly while the rest stay unverified. (English and Russian.)

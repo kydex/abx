@@ -405,6 +405,16 @@ func TestBadSourcesAndVersion(t *testing.T) {
 	}
 }
 
+// A probe that writes past the limit is killed by SIGPIPE, and cmd.Run then
+// returns only the process error. The limit must still be named.
+func TestProbeOutputLimitIsReported(t *testing.T) {
+	path := writeScript(t, `dd if=/dev/zero bs=1024 count=200 2>/dev/null`)
+	_, err := open(context.Background(), path, false)
+	if err == nil || !strings.Contains(err.Error(), "tool output exceeded limit") {
+		t.Fatalf("over-limit probe output = %v", err)
+	}
+}
+
 func TestMinimumVersionStringMatchesNumeric(t *testing.T) {
 	// The message string and the comparison array describe one gate;
 	// raising only one of them must fail here.

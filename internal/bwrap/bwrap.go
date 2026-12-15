@@ -156,6 +156,10 @@ func open(ctx context.Context, path string, system bool) (tool *Tool, err error)
 	}
 	defer restoreFDs()
 	if err = cmd.Run(); err != nil {
+		// A probe that wrote past the buffer limit is usually killed by
+		// SIGPIPE, and os/exec drops the copy goroutine's error once the
+		// process itself failed. Keep the limit error as the named cause.
+		err = errors.Join(output.over, err)
 		// check is the probe deadline; ctx is the caller's context. The
 		// probe deadline is what kills a wedged binary, so report it as such
 		// instead of the misleading "signal: killed", and keep caller
@@ -277,11 +281,15 @@ func validateVersion(s string) error {
 type limitedBuffer struct {
 	text  string
 	limit int
+	// over keeps the real cause when the limit stopped a copy goroutine:
+	// os/exec discards that goroutine's error when the process also fails.
+	over error
 }
 
 func (b *limitedBuffer) Write(p []byte) (int, error) {
 	if len(b.text)+len(p) > b.limit {
-		return 0, errors.New("tool output exceeded limit")
+		b.over = errors.New("tool output exceeded limit")
+		return 0, b.over
 	}
 	b.text += string(p)
 	return len(p), nil

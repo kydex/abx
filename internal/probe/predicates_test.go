@@ -274,7 +274,23 @@ func TestCheckFailsEachPredicateWhenItsObservationIsWrong(t *testing.T) {
 		{"null device", func(o observer) observer {
 			o.statDevice = func(p string, st *unix.Stat_t) error {
 				st.Mode = unix.S_IFREG
-				st.Rdev = 0x103 // unix.Mkdev(1, 3), untyped so uint32 on mips and uint64 elsewhere compile
+				st.Rdev = 0x103 // unix.Mkdev(1, 3)
+				return nil
+			}
+			return o
+		}},
+		{"null device", func(o observer) observer {
+			o.statDevice = func(p string, st *unix.Stat_t) error {
+				st.Mode = unix.S_IFCHR
+				st.Rdev = 0x203 // unix.Mkdev(2, 3)
+				return nil
+			}
+			return o
+		}},
+		{"null device", func(o observer) observer {
+			o.statDevice = func(p string, st *unix.Stat_t) error {
+				st.Mode = unix.S_IFCHR
+				st.Rdev = 0x104 // unix.Mkdev(1, 4)
 				return nil
 			}
 			return o

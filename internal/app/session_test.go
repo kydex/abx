@@ -620,14 +620,23 @@ func TestWorkProjectReplacementNeverExecutes(t *testing.T) {
 }
 
 func TestHelpAndVersionReportOutputFailures(t *testing.T) {
-	for _, args := range [][]string{{"help"}, {"version"}} {
+	if os.Getuid() == 0 || os.Geteuid() == 0 || os.Geteuid() != os.Getuid() {
+		t.Skip("public CLI requires a non-root user")
+	}
+	for _, command := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"help"}, "write help output"},
+		{[]string{"version"}, "write version output"},
+	} {
 		var stderr bytes.Buffer
-		status := Run(context.Background(), args, bwrap.Stdio{Out: brokenWriter{}, Err: &stderr})
+		status := Run(context.Background(), command.args, bwrap.Stdio{Out: brokenWriter{}, Err: &stderr})
 		if status != 1 {
-			t.Fatalf("%q with broken output = status %d, want 1", args, status)
+			t.Fatalf("%q with broken output = status %d, want 1", command.args, status)
 		}
-		if !strings.Contains(stderr.String(), "output failed") {
-			t.Fatalf("%q lost the write error: %q", args, stderr.String())
+		if !strings.Contains(stderr.String(), command.want) {
+			t.Fatalf("%q stderr = %q, want it to name %q", command.args, stderr.String(), command.want)
 		}
 	}
 }

@@ -103,7 +103,10 @@ if [ "$got" != "$want" ]; then
     printf 'error: %s lists unexpected entries:\n%s\nexpected:\n%s\n' "$manifest" "$got" "$want" >&2
     exit 1
 fi
-tar -xzf "$dir/abx-$version-linux-amd64.tar.gz" -C "$work"
+# Extract with the archived modes: the exact-mode check below is about what
+# packaging put in the archive, not about the caller's umask, which GNU tar
+# applies for a non-root extractor without -p.
+tar -xpzf "$dir/abx-$version-linux-amd64.tar.gz" -C "$work"
 binary="$work/abx-$version-linux-amd64/abx"
 if [ -L "$binary" ]; then
     printf 'error: %s is a symlink, want a regular file\n' "$binary" >&2
@@ -133,7 +136,7 @@ test -d "$work/abx-$version-linux-amd64/docs"
 test -d "$work/abx-$version-linux-amd64/docs/ru"
 test ! -e "$work/abx-$version-linux-amd64/AGENTS.md"
 test ! -e "$work/abx-$version-linux-amd64/AGENTS.ru.md"
-tar -xzf "$dir/abx-$version-source.tar.gz" -C "$work"
+tar -xpzf "$dir/abx-$version-source.tar.gz" -C "$work"
 test -d "$work/abx-$version-source/cmd"
 test -d "$work/abx-$version-source/internal"
 test -d "$work/abx-$version-source/scripts"

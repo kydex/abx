@@ -137,7 +137,7 @@ func TestRunComposesGateDecodeAndReport(t *testing.T) {
 		},
 		statDevice: func(_ string, st *unix.Stat_t) error {
 			st.Mode = unix.S_IFCHR
-			st.Rdev = unix.Mkdev(1, 3)
+			st.Rdev = 0x103 // unix.Mkdev(1, 3), untyped so uint32 on mips and uint64 elsewhere compile
 			return nil
 		},
 		mountinfo: func() ([]byte, error) {

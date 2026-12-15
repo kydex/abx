@@ -95,7 +95,7 @@ func goodObserver(e Expected) observer {
 		},
 		statDevice: func(p string, st *unix.Stat_t) error {
 			st.Mode = unix.S_IFCHR
-			st.Rdev = unix.Mkdev(1, 3)
+			st.Rdev = 0x103 // unix.Mkdev(1, 3), untyped so uint32 on mips and uint64 elsewhere compile
 			return nil
 		},
 		mountinfo: func() ([]byte, error) {
@@ -274,7 +274,7 @@ func TestCheckFailsEachPredicateWhenItsObservationIsWrong(t *testing.T) {
 		{"null device", func(o observer) observer {
 			o.statDevice = func(p string, st *unix.Stat_t) error {
 				st.Mode = unix.S_IFREG
-				st.Rdev = unix.Mkdev(1, 3)
+				st.Rdev = 0x103 // unix.Mkdev(1, 3), untyped so uint32 on mips and uint64 elsewhere compile
 				return nil
 			}
 			return o

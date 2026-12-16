@@ -460,3 +460,22 @@ func TestFinishProfileCreationKeepsOutcomesDistinct(t *testing.T) {
 		t.Fatalf("path text suppressed the remove-profile hint: %v", got)
 	}
 }
+
+// Both host entry points validate the profile name before turning it into a
+// path component. Without the guard ShowProfile accepts ../../etc and resolve
+// leaves the profiles directory.
+func TestProfileNameValidatedAtHostBoundary(t *testing.T) {
+	account, paths := profileStorage(t)
+	for _, name := range []string{"../../etc", "bad name"} {
+		if _, err := ShowProfile(account, paths, name); err == nil || !strings.Contains(err.Error(), "invalid profile name") {
+			t.Fatalf("ShowProfile(%q) = %v", name, err)
+		}
+		in, err := Resolve(account, paths, name, account.Home, Run, nil)
+		if in != nil {
+			in.Close()
+		}
+		if err == nil || !strings.Contains(err.Error(), "invalid profile name") {
+			t.Fatalf("Resolve(%q) = %v", name, err)
+		}
+	}
+}

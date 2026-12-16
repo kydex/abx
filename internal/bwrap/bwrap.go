@@ -158,8 +158,12 @@ func open(ctx context.Context, path string, system bool) (tool *Tool, err error)
 	if err = cmd.Run(); err != nil {
 		// A probe that wrote past the buffer limit is usually killed by
 		// SIGPIPE, and os/exec drops the copy goroutine's error once the
-		// process itself failed. Keep the limit error as the named cause.
-		err = errors.Join(output.over, err)
+		// process itself failed. Keep the limit error as the named cause;
+		// when the process exited cleanly the copy error is already the
+		// limit error, so joining it again would repeat the text.
+		if !errors.Is(err, output.over) {
+			err = errors.Join(output.over, err)
+		}
 		// check is the probe deadline; ctx is the caller's context. The
 		// probe deadline is what kills a wedged binary, so report it as such
 		// instead of the misleading "signal: killed", and keep caller

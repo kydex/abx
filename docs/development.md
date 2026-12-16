@@ -45,7 +45,7 @@ make check
 - a check that the file target of every relative Markdown link resolves (`scripts/check-links.py`; heading anchors stay manual);
 - `govulncheck`;
 - static production build check;
-- a check that `THIRD_PARTY_LICENSES` matches the build's module list;
+- a check that `THIRD_PARTY_LICENSES` matches the build's module list and contains each module's license text;
 - a structure smoke check of both archives, built without a release tag (`make package-check`);
 - race-enabled uncached Go tests with the aggregate coverage floor from `Makefile`;
 - an independent `go vet` pass besides the golangci govet check.

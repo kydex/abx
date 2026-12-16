@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -145,7 +146,7 @@ func TestRunComposesGateDecodeAndReport(t *testing.T) {
 		},
 		writeProbe: func(string) error { return nil },
 	}
-	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	var out bytes.Buffer
 	if err := run(func() error { return nil }, valid, &out, obs); err != nil {
 		t.Fatalf("glue = %v", err)
@@ -176,7 +177,7 @@ func TestPrivateProbeRejectsHostExecution(t *testing.T) {
 	// Well-formed input that passes decode must still not run on the host:
 	// /abx-probe is a read-only mount of this binary only inside the sandbox.
 	// The positive path (inside the sandbox) is covered by live verify tests.
-	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	var out bytes.Buffer
 	err := Run(valid, &out)
 	if err == nil || !strings.Contains(err.Error(), "only available inside the sandbox") || out.Len() != 0 {
@@ -185,7 +186,7 @@ func TestPrivateProbeRejectsHostExecution(t *testing.T) {
 }
 
 func TestDecodeRejectsEachEmptyListSeparately(t *testing.T) {
-	base := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	base := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	for _, raw := range []string{
 		strings.Replace(base, `"Environment":["HOME=/home/agent"]`, `"Environment":[]`, 1),
 		strings.Replace(base, `"ReadOnly":["/usr"]`, `"ReadOnly":[]`, 1),
@@ -407,7 +408,7 @@ func TestReadOnlyDiagnosticsDistinguishMissingAndWritableMount(t *testing.T) {
 }
 
 func TestDecodeRequiresEveryNamespaceAndHostIdentity(t *testing.T) {
-	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	if _, err := decode(valid); err != nil {
 		t.Fatalf("valid fixture rejected: %v", err)
 	}
@@ -452,8 +453,20 @@ func TestDecodeRequiresEveryNamespaceAndHostIdentity(t *testing.T) {
 	}
 }
 
+// A zero identity would satisfy the presence check but can never equal a real
+// file, so every privacy check built on inequality would pass silently.
+func TestDecodeRejectsZeroIdentity(t *testing.T) {
+	base := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{%s,"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
+	if _, err := decode(fmt.Sprintf(base, `"/host-home":{"Device":1,"Inode":1}`)); err != nil {
+		t.Fatalf("nonzero fixture rejected: %v", err)
+	}
+	if _, err := decode(fmt.Sprintf(base, `"/host-home":{}`)); err == nil || !strings.Contains(err.Error(), "invalid identity") {
+		t.Fatalf("zero identity accepted: %v", err)
+	}
+}
+
 func TestDecodeRejectsNonCanonicalProbePaths(t *testing.T) {
-	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	for _, tc := range []struct{ field, value string }{
 		{"Home", "/host-home\x00"},
 		{"Home", "/host-home/"},
@@ -481,7 +494,7 @@ func TestDecodeRejectsNonCanonicalProbePaths(t *testing.T) {
 }
 
 func TestDecodeRejectsNonCleanReadOnlyTargets(t *testing.T) {
-	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{},"/tmp":{},"/var/tmp":{},"/run":{},"/dev":{},"/proc":{},"/dev/shm":{}}}`
+	valid := `{"Home":"/host-home","Sentinel":"/host-home/probe","Environment":["HOME=/home/agent"],"ReadOnly":["/usr"],"Namespaces":{"user":"u","mnt":"m","pid":"p","ipc":"i","uts":"t"},"Objects":{"/host-home":{"Device":1,"Inode":1},"/tmp":{"Device":1,"Inode":2},"/var/tmp":{"Device":1,"Inode":3},"/run":{"Device":1,"Inode":4},"/dev":{"Device":1,"Inode":5},"/proc":{"Device":1,"Inode":6},"/dev/shm":{"Device":1,"Inode":7}}}`
 	for _, targets := range [][]string{{"relative"}, {"/usr/"}, {"/usr\x00"}, {""}, {"/usr", "relative"}} {
 		t.Run(strings.Join(targets, ","), func(t *testing.T) {
 			var input map[string]json.RawMessage

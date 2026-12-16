@@ -157,8 +157,15 @@ func decode(raw string) (Expected, error) {
 	}
 	required := append([]string{e.Home}, privateIdentityPaths...)
 	for _, p := range required {
-		if _, ok := e.Objects[p]; !ok {
+		id, ok := e.Objects[p]
+		if !ok {
 			return e, fmt.Errorf("missing identity %q", p)
+		}
+		// The privacy checks compare against these values by inequality; a
+		// zero identity can never equal a real file, so accepting it would
+		// make every "private X" check pass silently.
+		if id.Inode == 0 {
+			return e, fmt.Errorf("invalid identity %q", p)
 		}
 	}
 	return e, nil

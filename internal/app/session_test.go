@@ -138,18 +138,22 @@ func TestProbeInvocationDispatch(t *testing.T) {
 		args       []string
 		status     int
 		wantStderr string
+		wantPath   string
 	}{
-		{"missing payload", []string{"__probe"}, 2, "invalid private probe invocation"},
-		{"extra arguments", []string{"__probe", "{}", "extra"}, 2, "invalid private probe invocation"},
+		{"missing payload", []string{"__probe"}, 2, "invalid private probe invocation", ""},
+		{"extra arguments", []string{"__probe", "{}", "extra"}, 2, "invalid private probe invocation", ""},
 		// Valid arity with a payload that cannot run on the host reaches
 		// probe.Run. If the dispatch were removed, cli.Parse would reject the
 		// private command with status 2 instead. Which payload was forwarded
-		// is not observable outside the sandbox; this pins the refusal.
-		{"payload refused outside the sandbox", []string{"__probe", "{}"}, 1, "private probe is only available inside the sandbox"},
+		// is not observable outside the sandbox; this pins the refusal and
+		// that it names the missing probe mount.
+		{"payload refused outside the sandbox", []string{"__probe", "{}"}, 1, "private probe is only available inside the sandbox", "/abx-probe"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var out, stderr bytes.Buffer
-			if status := Run(context.Background(), tc.args, bwrap.Stdio{Out: &out, Err: &stderr}); status != tc.status || out.Len() != 0 || stderr.Len() == 0 || !strings.Contains(stderr.String(), tc.wantStderr) {
+			status := Run(context.Background(), tc.args, bwrap.Stdio{Out: &out, Err: &stderr})
+			if status != tc.status || out.Len() != 0 || stderr.Len() == 0 || !strings.Contains(stderr.String(), tc.wantStderr) ||
+				(tc.wantPath != "" && !strings.Contains(stderr.String(), tc.wantPath)) {
 				t.Fatalf("probe invocation = status %d, stdout %q, stderr %q", status, out.String(), stderr.String())
 			}
 		})

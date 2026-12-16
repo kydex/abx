@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.33
 
 - Improved: a symlink where a profile or data directory is expected is now named as a symlink, instead of only `unsupported source`.
 - Fixed: a launch that fails with `E2BIG` now says the environment and command line exceed the kernel limit, instead of only `argument list too long`.

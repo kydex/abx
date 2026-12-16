@@ -461,7 +461,12 @@ func TestDecodeRejectsZeroIdentity(t *testing.T) {
 		t.Fatalf("nonzero fixture rejected: %v", err)
 	}
 	if _, err := decode(fmt.Sprintf(base, `"/host-home":{}`)); err == nil || !strings.Contains(err.Error(), "invalid identity") {
-		t.Fatalf("zero identity accepted: %v", err)
+		t.Fatalf("zero home identity accepted: %v", err)
+	}
+	private := strings.Replace(fmt.Sprintf(base, `"/host-home":{"Device":1,"Inode":1}`),
+		`"/tmp":{"Device":1,"Inode":2}`, `"/tmp":{}`, 1)
+	if _, err := decode(private); err == nil || !strings.Contains(err.Error(), "invalid identity") {
+		t.Fatalf("zero private identity accepted: %v", err)
 	}
 }
 

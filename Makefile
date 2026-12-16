@@ -49,13 +49,15 @@ build-check:
 # Both archives carry THIRD_PARTY_LICENSES, so every module used by the build
 # must appear there with its exact version; the list is compared with go.mod's
 # module list entry by entry, not just counted. Every line of each module's
-# LICENSE file must also appear verbatim in the manifest: comparing only the
-# module list left a deleted license body unnoticed.
+# license files must also appear verbatim in the manifest: comparing only the
+# module list left a deleted license body unnoticed. The directory comes from
+# `go list` (not from joining GOMODCACHE and the module path): the cache
+# escapes capital letters, so a module such as github.com/Masterminds/... lives
+# under github.com/!masterminds/....
 licenses-check:
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT HUP INT TERM; \
-	modcache=$$(go env GOMODCACHE); \
 	go list -m all | tail -n +2 | LC_ALL=C sort > "$$dir/build"; \
 	sed -n 's/^- //p' THIRD_PARTY_LICENSES | awk -F ' - ' '{print $$1}' | LC_ALL=C sort > "$$dir/manifest"; \
 	if ! cmp -s "$$dir/build" "$$dir/manifest"; then \
@@ -63,20 +65,30 @@ licenses-check:
 		diff -u "$$dir/manifest" "$$dir/build" >&2 || true; \
 		exit 1; \
 	fi; \
-	while read -r module version; do \
-		license=$$(ls "$$modcache/$$module@$$version"/LICENSE* 2>/dev/null | head -n 1); \
-		if [ -z "$$license" ]; then \
-			echo "error: no LICENSE file for $$module@$$version in the module cache" >&2; \
+	go list -m -f '{{.Path}} {{.Version}} {{.Dir}}' all | tail -n +2 > "$$dir/modules"; \
+	while read -r module version module_dir; do \
+		if [ -z "$$module_dir" ]; then \
+			echo "error: module $$module@$$version is not in the module cache" >&2; \
 			exit 1; \
 		fi; \
-		while IFS= read -r line; do \
-			[ -n "$$line" ] || continue; \
-			if ! grep -Fqx -- "$$line" THIRD_PARTY_LICENSES; then \
-				echo "error: THIRD_PARTY_LICENSES is missing a line of $$module@$$version's license: $$line" >&2; \
-				exit 1; \
-			fi; \
-		done < "$$license"; \
-	done < "$$dir/build"; \
+		found=; \
+		for license in "$$module_dir"/LICENSE* "$$module_dir"/LICENCE* "$$module_dir"/COPYING*; do \
+			[ -e "$$license" ] || continue; \
+			found=1; \
+			tr -d '\r' < "$$license" > "$$dir/license"; \
+			while IFS= read -r line || [ -n "$$line" ]; do \
+				[ -n "$$line" ] || continue; \
+				if ! grep -Fqx -- "$$line" THIRD_PARTY_LICENSES; then \
+					echo "error: THIRD_PARTY_LICENSES is missing a line of $$module@$$version's $$(basename "$$license"): $$line" >&2; \
+					exit 1; \
+				fi; \
+			done < "$$dir/license"; \
+		done; \
+		if [ -z "$$found" ]; then \
+			echo "error: no license file for $$module@$$version in $$module_dir" >&2; \
+			exit 1; \
+		fi; \
+	done < "$$dir/modules"; \
 	echo "THIRD_PARTY_LICENSES matches the build's module list and license texts"
 
 # Instrument every package in every test binary: a per-package profile reports

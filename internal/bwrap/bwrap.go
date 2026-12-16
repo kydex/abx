@@ -377,9 +377,18 @@ func startCommand(ctx context.Context, cmd *exec.Cmd) error {
 		return fmt.Errorf("execution cancelled: %w", err)
 	}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("start Bubblewrap: %w", err)
+		return startError(err)
 	}
 	return nil
+}
+
+// startError names the likely cause of E2BIG: execve bounds environment and
+// argv together, while ABX bounds each environment value on its own.
+func startError(err error) error {
+	if errors.Is(err, syscall.E2BIG) {
+		return fmt.Errorf("start Bubblewrap: %w; the environment and command line exceed the kernel's execve limit", err)
+	}
+	return fmt.Errorf("start Bubblewrap: %w", err)
 }
 
 func execute(ctx context.Context, cmd *exec.Cmd, stdio Stdio) (int, error) {

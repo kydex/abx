@@ -561,6 +561,17 @@ func TestSessionResultKeepsChildStatusWhenForwardingFails(t *testing.T) {
 	}
 }
 
+func TestStartErrorNamesExecLimit(t *testing.T) {
+	err := startError(syscall.E2BIG)
+	if !errors.Is(err, syscall.E2BIG) || !strings.Contains(err.Error(), "execve limit") {
+		t.Fatalf("E2BIG = %v", err)
+	}
+	other := errors.New("permission denied")
+	if got := startError(other); !errors.Is(got, other) || strings.Contains(got.Error(), "execve") {
+		t.Fatalf("other = %v", got)
+	}
+}
+
 func TestMarkInheritedFDsCloseOnExec(t *testing.T) {
 	explicit, err := os.CreateTemp(t.TempDir(), "explicit")
 	if err != nil {

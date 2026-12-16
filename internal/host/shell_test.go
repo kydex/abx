@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -32,7 +33,7 @@ func TestResolveFromRejectsUnavailableLoginShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := resolveShellFrom(1000, path)
-	if got.Path != "" || len(got.Argv) != 0 || got.Reason == "" {
+	if got.Path != "" || len(got.Argv) != 0 || !strings.Contains(got.Reason, "does not exist") {
 		t.Fatalf("selection = %#v", got)
 	}
 }

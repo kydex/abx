@@ -41,7 +41,7 @@ make check
 - `golangci-lint fmt` и `golangci-lint run` для Go-пакетов (форматирование gofumpt/goimports, vet, staticcheck, gosec, errcheck, ineffassign, unused);
 - ShellCheck для `scripts/*.sh`;
 - `actionlint` для GitHub Actions workflows;
-- разбор синтаксиса Python-инструментов в `scripts/`;
+- проверку компиляции Python-инструментов в `scripts/`;
 - проверку, что файловая цель каждой относительной ссылки Markdown разрешается (`scripts/check-links.py`; якоря заголовков остаются ручными);
 - `govulncheck`;
 - проверку статической production-сборки;

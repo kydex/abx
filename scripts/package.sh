@@ -41,7 +41,7 @@ if [ "$mode" = release ]; then
     # version section; nothing else checks that it happened, and the archive
     # ships CHANGELOG.md as-is.
     if ! awk '
-        /^## Unreleased[[:space:]]*$/ { inside = 1; next }
+        /^## Unreleased([[:space:]].*)?$/ { inside = 1; next }
         inside && /^## / { exit }
         inside && NF { found = 1 }
         END { exit(found ? 1 : 0) }

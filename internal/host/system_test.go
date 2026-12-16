@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestSystemSourcesKeepArchTrustAndRejectProtectedOverlap(t *testing.T) {
@@ -48,6 +50,26 @@ func TestSystemSourcesKeepArchTrustAndRejectProtectedOverlap(t *testing.T) {
 		if err := other.discoverSystem(root); err == nil {
 			t.Fatalf("exported %s through /usr", protected)
 		}
+	}
+}
+
+// A real compatibility directory that add() refuses must abort discovery:
+// without the condition the failure was swallowed and the sandbox silently
+// lost /bin. A FIFO reaches add() (not the symlink branch) and is refused by
+// retain.
+func TestCompatDirectoryAddFailureIsReturned(t *testing.T) {
+	root := t.TempDir()
+	for _, p := range []string{"usr", "etc"} {
+		if err := os.Mkdir(filepath.Join(root, p), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := unix.Mkfifo(filepath.Join(root, "bin"), 0o600); err != nil {
+		t.Skipf("mkfifo: %v", err)
+	}
+	in := fixture(t)
+	if err := in.discoverSystem(root); err == nil || !strings.Contains(err.Error(), "unsupported source") {
+		t.Fatalf("compat add() failure = %v", err)
 	}
 }
 

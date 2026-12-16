@@ -88,8 +88,8 @@ func TestNoVerificationPassedOnFailedRuns(t *testing.T) {
 	for _, args := range [][]string{{"verify", "nosuchprofile"}, {"run", "nosuchprofile"}} {
 		var out, stderr bytes.Buffer
 		status := Run(context.Background(), args, bwrap.Stdio{Out: &out, Err: &stderr})
-		if status != 1 || strings.Contains(out.String(), "Verification passed") {
-			t.Fatalf("%q = status %d, stdout %q", args, status, out.String())
+		if status != 1 || strings.Contains(out.String(), "Verification passed") || stderr.Len() == 0 {
+			t.Fatalf("%q = status %d, stdout %q, stderr %q", args, status, out.String(), stderr.String())
 		}
 		if accountErr == nil && !strings.Contains(stderr.String(), "profile does not exist") {
 			t.Fatalf("%q refused without naming the profile: %q", args, stderr.String())
@@ -253,6 +253,60 @@ func TestValidateEffectiveGID(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Two error guards in the dispatcher used to survive the mutation sweep: with
+// them neutralized, profile list returned 0 with empty output and inspect
+// returned 0 with an empty plan while the suite stayed green.
+func TestDispatcherErrorGuardsArePinned(t *testing.T) {
+	base := t.TempDir()
+	account := host.Account{UID: os.Getuid(), Username: "tester", Home: filepath.Join(base, "realhome")}
+	if err := os.MkdirAll(account.Home, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("profile list", func(t *testing.T) {
+		var out bytes.Buffer
+		status, err := runSessionForAccount(
+			context.Background(),
+			cli.Command{Kind: cli.ProfileList},
+			[]string{"XDG_DATA_HOME=/"},
+			bwrap.Stdio{Out: &out, Err: io.Discard},
+			account,
+		)
+		if status != 1 || err == nil || out.Len() != 0 {
+			t.Fatalf("profile list = status %d, error %v, output %q", status, err, out.String())
+		}
+	})
+	t.Run("inspect", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		data := filepath.Join(base, "data")
+		paths, err := host.ResolvePaths(account, data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		home, err := host.CreateProfile(account, paths, "demo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		bin := filepath.Join(home, ".local", "bin")
+		if err := os.MkdirAll(bin, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bin, "demo"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		status, err := runSessionForAccount(
+			context.Background(),
+			cli.Command{Kind: cli.Inspect, Profile: "demo"},
+			[]string{"XDG_DATA_HOME=" + data, "LC_ALL=" + strings.Repeat("x", 64*1024+1)},
+			bwrap.Stdio{Out: &out, Err: io.Discard},
+			account,
+		)
+		if status != 1 || err == nil || out.Len() != 0 {
+			t.Fatalf("inspect = status %d, error %v, output %q", status, err, out.String())
+		}
+	})
 }
 
 func TestUnknownCommandKindFailsClosed(t *testing.T) {

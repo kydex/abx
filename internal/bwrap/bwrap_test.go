@@ -559,6 +559,11 @@ func TestSessionResultKeepsChildStatusWhenForwardingFails(t *testing.T) {
 	if status != 7 || err != nil {
 		t.Fatalf("status, err = %d, %v", status, err)
 	}
+	killed := exec.Command("/bin/sh", "-c", "kill -KILL $$").Run()
+	status, err = sessionResult(killed, context.DeadlineExceeded, forwardErr)
+	if status != 1 || !errors.Is(err, forwardErr) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("status, err = %d, %v", status, err)
+	}
 }
 
 func TestStartErrorNamesExecLimit(t *testing.T) {

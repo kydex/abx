@@ -37,8 +37,15 @@ func main() {
 	}
 	child := exec.Command("/proc/self/exe", "userns-child")
 	child.SysProcAttr = &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWUSER}
-	if err := child.Run(); !errors.Is(err, syscall.EPERM) && !errors.Is(err, syscall.ENOSPC) {
-		die(fmt.Sprintf("nested user namespace was not denied as expected: %v", err))
+	if err := child.Run(); err != nil {
+		// --disable-userns makes Bubblewrap write 1 into this limit, but a host
+		// limit gives the same ENOSPC, so ENOSPC alone proves nothing.
+		if !errors.Is(err, syscall.EPERM) {
+			data, readErr := os.ReadFile("/proc/sys/user/max_user_namespaces")
+			if !errors.Is(err, syscall.ENOSPC) || readErr != nil || strings.TrimSpace(string(data)) != "1" {
+				die(fmt.Sprintf("nested user namespace was not denied as expected: %v", err))
+			}
+		}
 	}
 	mode := os.Args[1]
 	if mode != "run" && mode != "shell" && mode != "work" {

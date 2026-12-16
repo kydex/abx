@@ -48,11 +48,14 @@ build-check:
 
 # Both archives carry THIRD_PARTY_LICENSES, so every module used by the build
 # must appear there with its exact version; the list is compared with go.mod's
-# module list entry by entry, not just counted.
+# module list entry by entry, not just counted. Every line of each module's
+# LICENSE file must also appear verbatim in the manifest: comparing only the
+# module list left a deleted license body unnoticed.
 licenses-check:
 	@set -eu; \
 	dir=$$(mktemp -d); \
 	trap 'rm -rf "$$dir"' EXIT HUP INT TERM; \
+	modcache=$$(go env GOMODCACHE); \
 	go list -m all | tail -n +2 | LC_ALL=C sort > "$$dir/build"; \
 	sed -n 's/^- //p' THIRD_PARTY_LICENSES | awk -F ' - ' '{print $$1}' | LC_ALL=C sort > "$$dir/manifest"; \
 	if ! cmp -s "$$dir/build" "$$dir/manifest"; then \
@@ -60,7 +63,21 @@ licenses-check:
 		diff -u "$$dir/manifest" "$$dir/build" >&2 || true; \
 		exit 1; \
 	fi; \
-	echo "THIRD_PARTY_LICENSES matches the build's module list"
+	while read -r module version; do \
+		license=$$(ls "$$modcache/$$module@$$version"/LICENSE* 2>/dev/null | head -n 1); \
+		if [ -z "$$license" ]; then \
+			echo "error: no LICENSE file for $$module@$$version in the module cache" >&2; \
+			exit 1; \
+		fi; \
+		while IFS= read -r line; do \
+			[ -n "$$line" ] || continue; \
+			if ! grep -Fqx -- "$$line" THIRD_PARTY_LICENSES; then \
+				echo "error: THIRD_PARTY_LICENSES is missing a line of $$module@$$version's license: $$line" >&2; \
+				exit 1; \
+			fi; \
+		done < "$$license"; \
+	done < "$$dir/build"; \
+	echo "THIRD_PARTY_LICENSES matches the build's module list and license texts"
 
 # Instrument every package in every test binary: a per-package profile reports
 # code exercised by another package's tests as a blind spot.

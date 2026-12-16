@@ -449,10 +449,18 @@ func execute(ctx context.Context, cmd *exec.Cmd, stdio Stdio) (int, error) {
 	err = cmd.Wait()
 	close(done)
 	forwardErr := <-forwarded
+	return sessionResult(err, ctx.Err(), forwardErr)
+}
+
+// sessionResult keeps the child's own status when signal forwarding failed as
+// well: the forwarding error is joined to the wait error instead of replacing
+// the status with 1.
+func sessionResult(waitErr, ctxErr, forwardErr error) (int, error) {
+	status, err := waitResult(waitErr, ctxErr)
 	if forwardErr != nil {
-		return 1, errors.Join(err, forwardErr)
+		return status, errors.Join(err, forwardErr)
 	}
-	return waitResult(err, ctx.Err())
+	return status, err
 }
 
 // waitResult turns the outcome of cmd.Wait into a process status. A child that

@@ -543,6 +543,24 @@ func TestWaitResultKeepsChildExitOverRacingCancellation(t *testing.T) {
 	}
 }
 
+// A signal-forwarding failure is joined to the wait outcome, not substituted
+// for it: the child's own exit status must stay observable.
+func TestSessionResultKeepsChildStatusWhenForwardingFails(t *testing.T) {
+	seven := exec.Command("/bin/sh", "-c", "exit 7").Run()
+	if _, ok := seven.(*exec.ExitError); !ok {
+		t.Fatalf("exit 7 = %v", seven)
+	}
+	forwardErr := errors.New("forward signal: denied")
+	status, err := sessionResult(seven, nil, forwardErr)
+	if status != 7 || !errors.Is(err, forwardErr) {
+		t.Fatalf("status, err = %d, %v", status, err)
+	}
+	status, err = sessionResult(seven, nil, nil)
+	if status != 7 || err != nil {
+		t.Fatalf("status, err = %d, %v", status, err)
+	}
+}
+
 func TestMarkInheritedFDsCloseOnExec(t *testing.T) {
 	explicit, err := os.CreateTemp(t.TempDir(), "explicit")
 	if err != nil {

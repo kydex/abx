@@ -21,8 +21,8 @@ and the version before the quote-aware split read the first `;` of an `if`
 header as the init separator even inside a string literal -- one
 `internal/app` guard was written off as not applicable in the tenth run's
 first pass -- so none of their counts are comparable with runs from the
-current version on. The guide's mutation-sweep section carries the measured
-numbers; they are not repeated here, where they go stale silently.
+current version on. The guide's mutation-sweep section carries the current
+numbers; the run counts quoted below are historical.
 
 Each package is measured in its own copy of the tree. Package tests link other
 packages -- `internal/app` links five of the six others, and `internal/bwrap`

@@ -838,6 +838,31 @@ func TestDiagnosticReasonsForInvalidProfileObjects(t *testing.T) {
 	}
 }
 
+// A symlink where a profile or data directory is expected is a common layout
+// (the real directory moved to another disk). The refusal must name the
+// symlink instead of the generic unsupported-source text.
+func TestRetainNamesUnsupportedSourceKind(t *testing.T) {
+	in := fixture(t)
+	real := filepath.Join(t.TempDir(), "real")
+	if err := os.Mkdir(real, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.retain(link); err == nil || !strings.Contains(err.Error(), "is a symlink") {
+		t.Fatalf("retain(symlink) = %v", err)
+	}
+	fifo := filepath.Join(t.TempDir(), "fifo")
+	if err := unix.Mkfifo(fifo, 0o600); err != nil {
+		t.Skipf("mkfifo: %v", err)
+	}
+	if err := in.retain(fifo); err == nil || !strings.Contains(err.Error(), "is a named pipe") {
+		t.Fatalf("retain(fifo) = %v", err)
+	}
+}
+
 // The agent is executed in the same trust position as the login shell, so the
 // shell's remaining two checks apply to it too: an agent the user's group can
 // rewrite, or one carrying setuid, is refused the way an equivalent shell is.

@@ -100,10 +100,28 @@ func (in *Inputs) retain(path string) error {
 		return errors.Join(err, f.Close())
 	}
 	if !info.IsDir() && !info.Mode().IsRegular() {
-		return errors.Join(fmt.Errorf("unsupported source %q", path), f.Close())
+		return errors.Join(fmt.Errorf("unsupported source %q: %s", path, sourceKind(info)), f.Close())
 	}
 	in.objects[path] = object{f, info}
 	return nil
+}
+
+// sourceKind names what retain refused. A symlink is the common case -- a data
+// root moved to another disk -- and the generic message sent the user looking
+// for a permissions problem.
+func sourceKind(info os.FileInfo) string {
+	switch {
+	case info.Mode()&os.ModeSymlink != 0:
+		return "is a symlink, not a directory or regular file"
+	case info.Mode()&os.ModeNamedPipe != 0:
+		return "is a named pipe, not a directory or regular file"
+	case info.Mode()&os.ModeSocket != 0:
+		return "is a socket, not a directory or regular file"
+	case info.Mode()&os.ModeDevice != 0:
+		return "is a device, not a directory or regular file"
+	default:
+		return "is not a directory or regular file"
+	}
 }
 
 // retainProject opens the project and then requires the retained object itself

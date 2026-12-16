@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Improved: a symlink where a profile or data directory is expected is now named as a symlink, instead of the generic `unsupported source` error.
 - Fixed: a launch that fails with `E2BIG` now says the environment and command line exceed the kernel limit, instead of only `argument list too long`.
 - Fixed: a failure while forwarding a signal no longer replaces the child's exit status with `1`; the forwarding error is joined to the real outcome.
 - Fixed: `profile create` keeps the instruction to remove a created profile directory when a setup failure and a descriptor close failure happen together.

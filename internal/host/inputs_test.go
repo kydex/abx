@@ -997,3 +997,25 @@ func TestResolveAgentMixedCaseNamesEarlierCandidates(t *testing.T) {
 		}
 	}
 }
+
+// The agent's arguments after -- must reach the command: the parse and the
+// rejection outside run were tested, the positive path only by the live suite.
+func TestRunCommandCarriesAgentArguments(t *testing.T) {
+	in := fixture(t)
+	bin := filepath.Join(in.home, ".local", "bin")
+	if err := os.MkdirAll(bin, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(bin, "demo"), []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Resolve(in.account, in.paths, "demo", t.TempDir(), Run, []string{"-c", "echo hi"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer got.Close()
+	want := []string{"/home/agent/.local/bin/demo", "-c", "echo hi"}
+	if !slices.Equal(got.Command(), want) {
+		t.Fatalf("command = %q, want %q", got.Command(), want)
+	}
+}

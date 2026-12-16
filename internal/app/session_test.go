@@ -303,7 +303,7 @@ func TestDispatcherErrorGuardsArePinned(t *testing.T) {
 			bwrap.Stdio{Out: &out, Err: io.Discard},
 			account,
 		)
-		if status != 1 || err == nil || out.Len() != 0 {
+		if status != 1 || err == nil || out.Len() != 0 || !strings.Contains(err.Error(), "LC_ALL") {
 			t.Fatalf("inspect = status %d, error %v, output %q", status, err, out.String())
 		}
 	})

@@ -205,15 +205,17 @@ func checkHomeTrust(info os.FileInfo, home string, uid int) error {
 
 // checkDataBaseOwner requires the nearest existing ancestor of the data base
 // to be a directory owned by the invoking user, without requiring an exact
-// 0700 mode on shared ancestors such as ~/.local/share or test TempDirs. The
-// walk stops at that ancestor: directories above it are not inspected, so the
-// rule permits a data base under a user-owned directory that itself sits under
-// a world-writable parent. A world-writable ancestor is rejected unless
-// sticky, since any local user could otherwise replace the storage root.
-// Group-writable ancestors stay allowed: that is a team policy, not an
-// attack, and refusing it breaks umask-002 machines wholesale.
+// 0700 mode on shared ancestors such as ~/.local/share or test TempDirs.
+// Every existing ancestor above it is inspected too, up to the filesystem
+// root: a world-writable ancestor is rejected unless sticky, since any local
+// user could otherwise replace the storage root, and a setuid/setgid bit is
+// rejected anywhere because it changes what everything created below
+// inherits. Only the nearest ancestor must belong to the invoking user; /tmp
+// and /home do not. Group-writable ancestors stay allowed: that is a team
+// policy, not an attack, and refusing it breaks umask-002 machines wholesale.
 func checkDataBaseOwner(canonicalBase string, uid int) error {
 	current := canonicalBase
+	nearest := true
 	for {
 		info, err := os.Stat(current)
 		if err == nil {
@@ -221,9 +223,10 @@ func checkDataBaseOwner(canonicalBase string, uid int) error {
 				return fmt.Errorf("data base ancestor %q is not a directory", current)
 			}
 			st := info.Sys().(*syscall.Stat_t)
-			if int(st.Uid) != uid {
+			if nearest && int(st.Uid) != uid {
 				return fmt.Errorf("data base ancestor %q is not owned by the invoking user", current)
 			}
+			nearest = false
 			// Only world-writable ancestors are rejected: group-writable is a
 			// deliberate team policy (umask 002, shared groups, dotfile
 			// managers) and the sticky bit is the container's own answer to it.
@@ -238,15 +241,17 @@ func checkDataBaseOwner(canonicalBase string, uid int) error {
 			if info.Mode()&(os.ModeSetuid|os.ModeSetgid) != 0 {
 				return fmt.Errorf("data base ancestor %q has a setuid or setgid bit", current)
 			}
-			return nil
-		}
-		if !errors.Is(err, fs.ErrNotExist) {
+		} else if !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("inspect data base ancestor %q: %w", current, err)
 		}
 		parent := filepath.Dir(current)
 		if parent == current {
-			return fmt.Errorf("no existing ancestor for data base %q", canonicalBase)
+			break
 		}
 		current = parent
 	}
+	if nearest {
+		return fmt.Errorf("no existing ancestor for data base %q", canonicalBase)
+	}
+	return nil
 }

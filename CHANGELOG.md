@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the data-base ancestor check now inspects every existing ancestor, so a world-writable directory without the sticky bit, or a setgid/setuid directory, above the nearest one is refused instead of silently trusted.
+
 ## 0.8.33
 
 - Improved: a symlink where a profile or data directory is expected is now named as a symlink, instead of only `unsupported source`.

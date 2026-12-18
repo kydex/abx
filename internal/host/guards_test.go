@@ -611,6 +611,37 @@ func TestCheckDataBaseOwnerRequiresInvokingUser(t *testing.T) {
 	}
 }
 
+// The walk must not stop at the nearest existing ancestor: a world-writable
+// or setgid directory above it can still replace everything below.
+func TestCheckDataBaseOwnerInspectsAncestorsAboveNearest(t *testing.T) {
+	base := t.TempDir()
+	mid := filepath.Join(base, "mid")
+	if err := os.Mkdir(mid, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	uid := os.Getuid()
+	if err := os.Chmod(base, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkDataBaseOwner(mid, uid); err == nil ||
+		!strings.Contains(err.Error(), "world-writable") {
+		t.Fatalf("world-writable grandparent accepted: %v", err)
+	}
+	if err := os.Chmod(base, os.ModeSticky|0o777); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkDataBaseOwner(mid, uid); err != nil {
+		t.Fatalf("sticky grandparent refused: %v", err)
+	}
+	if err := os.Chmod(base, os.ModeSetgid|0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkDataBaseOwner(mid, uid); err == nil ||
+		!strings.Contains(err.Error(), "setuid or setgid") {
+		t.Fatalf("setgid grandparent accepted: %v", err)
+	}
+}
+
 // Retaining the same path twice must keep one descriptor, not two. Without the
 // dedup the second open overwrites the map entry and the first descriptor is
 // lost: it stays open for the life of the process and never reaches Close.

@@ -249,6 +249,15 @@ fi`)
 	if got := countOpenFDs(t); got != before {
 		t.Fatalf("failed open leaked %d descriptors", got-before)
 	}
+	tooOld := writeScript(t, `if [ "$1" = "--version" ]; then
+  printf 'bubblewrap 0.0.1\n'
+fi`)
+	if _, err := open(context.Background(), tooOld, false); err == nil {
+		t.Fatal("opened too old tool")
+	}
+	if got := countOpenFDs(t); got != before {
+		t.Fatalf("version failure leaked %d descriptors", got-before)
+	}
 }
 
 // The version probe's own failures belong to the run error: the deadline and

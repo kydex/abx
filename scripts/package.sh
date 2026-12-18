@@ -61,10 +61,16 @@ if [ "$mode" = release ]; then
 fi
 # A source archive unpacked inside an unrelated repository (for example a
 # home directory under git) is not a release checkout: treat it as a plain
-# directory so the "clean tree" procedure keeps working there.
+# directory so the "clean tree" procedure keeps working there. A directory
+# that has its own .git entry but cannot be read by git (dubious ownership,
+# broken GIT_* environment) is different: silently skipping the release gates
+# there would stamp a clean version number on unreviewed contents.
 if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
     [[ $(git -C "$root" rev-parse --show-toplevel) == "$root" ]]; then
     in_git=true
+elif [ -e "$root/.git" ]; then
+    printf 'error: %s has a .git entry but git cannot read it; refusing to skip the release gates\n' "$root" >&2
+    exit 2
 else
     in_git=false
     printf 'warning: not a git release checkout; packaging archives from the working directory as-is\n' >&2

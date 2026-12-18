@@ -419,9 +419,10 @@ func execute(ctx context.Context, cmd *exec.Cmd, stdio Stdio) (int, error) {
 	// reaches the monitor directly, and --die-with-parent covers a launcher
 	// that dies alone. What forwarding buys is a clean status instead of a
 	// dump.
-	// Buffer of 4 holds one of each subscribed signal; a burst of repeats
-	// while a previous one is still being forwarded can drop a duplicate,
-	// since os/signal discards into a full buffer instead of blocking.
+	// Buffer of 4 holds one of each subscribed signal; when it is full,
+	// os/signal discards the incoming signal instead of blocking, so a burst
+	// of repeats can drop not only a duplicate but also the first instance of
+	// another signal (four queued SIGINTs, then SIGTERM).
 	//
 	// SIGHUP and SIGINT are the signals for which Go preserves an inherited
 	// SIG_IGN. Notify would replace that disposition, so `nohup abx run ... &`

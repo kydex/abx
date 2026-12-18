@@ -164,6 +164,9 @@ func TestReportVerificationOutcome(t *testing.T) {
 	}
 }
 
+// The per-value bound does not bound the sum, so a valid environment whose
+// total payload crosses the probe limit has to be refused before execve
+// turns it into a raw E2BIG or a late probe refusal.
 func TestVerifyInputRefusesOversizedPayload(t *testing.T) {
 	raw, err := verifyInput(probe.Expected{Home: "/home/agent"})
 	if err != nil || len(raw) == 0 {
@@ -175,9 +178,9 @@ func TestVerifyInputRefusesOversizedPayload(t *testing.T) {
 	}
 }
 
-// The per-value bound does not bound the sum, so a valid environment whose
-// total payload crosses the probe limit has to be refused before execve
-// turns it into a raw E2BIG or a late probe refusal.
+// Paths and environment values go through JSON on their way to the probe, so
+// invalid UTF-8 in any of the expected fields must be refused with a named
+// error instead of being silently mangled by the encoder.
 func TestVerifyInputRejectsNonUTF8Paths(t *testing.T) {
 	invalid := string([]byte{'/', 't', 'm', 'p', '/', 0xff})
 	base := probe.Expected{

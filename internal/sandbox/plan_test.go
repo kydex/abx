@@ -586,6 +586,13 @@ func TestValidateVerificationProbePolicy(t *testing.T) {
 		func(p *Plan) { p.mounts[len(p.mounts)-1].Source = "/tmp/probe" },
 		func(p *Plan) { p.mounts[len(p.mounts)-1].Kind = Writable },
 		func(p *Plan) { p.command[1] = "other"; p.expected.command[1] = "other" },
+		// Only the command changes: the operand must catch it on its own,
+		// since the equality with expected.command still holds.
+		func(p *Plan) { p.command[0] = "/tmp/probe"; p.expected.command[0] = "/tmp/probe" },
+		func(p *Plan) {
+			p.command = append(p.command, "extra")
+			p.expected.command = append(p.expected.command, "extra")
+		},
 	} {
 		p, err := BuildVerification(input)
 		if err != nil {
@@ -595,6 +602,25 @@ func TestValidateVerificationProbePolicy(t *testing.T) {
 		if err := p.Validate(); err == nil {
 			t.Fatal("accepted invalid verification probe")
 		}
+	}
+
+	// A truncated mount list must be refused with a diagnostic, not panic on
+	// the slice bound: exact capacity makes the omitted operand reachable.
+	truncated, err := BuildVerification(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	truncated.mounts = append([]Mount(nil), truncated.mounts[:len(baseMounts())-1]...)
+	if err := truncated.Validate(); err == nil {
+		t.Fatal("accepted plan with truncated base mounts")
+	}
+	shortSystem, err := BuildVerification(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shortSystem.mounts = append([]Mount(nil), shortSystem.mounts[:len(baseMounts())+len(shortSystem.expected.system)-1]...)
+	if err := shortSystem.Validate(); err == nil {
+		t.Fatal("accepted plan shorter than its system mounts")
 	}
 
 	normal, err := Build(testInput(t, Run))

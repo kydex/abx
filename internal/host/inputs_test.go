@@ -3,6 +3,7 @@ package host
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -581,9 +582,13 @@ func TestDataRootLinkDoesNotModifyTarget(t *testing.T) {
 
 func TestResolveFailureDoesNotReturnOwner(t *testing.T) {
 	in := fixture(t)
+	before := countOpenFDs(t)
 	result, e := Resolve(in.account, in.paths, "missing", "", Shell, nil)
 	if e == nil || result != nil {
 		t.Fatalf("failed resolve=%v %v", result, e)
+	}
+	if got := countOpenFDs(t); got != before {
+		t.Fatalf("failed resolve leaked %d descriptors", got-before)
 	}
 	if _, e = os.Stat(filepath.Join(in.paths.Profiles, "missing")); !errors.Is(e, os.ErrNotExist) {
 		t.Fatal("created missing profile")
@@ -860,6 +865,15 @@ func TestRetainNamesUnsupportedSourceKind(t *testing.T) {
 	}
 	if err := in.retain(fifo); err == nil || !strings.Contains(err.Error(), "is a named pipe") {
 		t.Fatalf("retain(fifo) = %v", err)
+	}
+	socket := filepath.Join(t.TempDir(), "socket")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Skipf("unix socket: %v", err)
+	}
+	defer listener.Close()
+	if err := in.retain(socket); err == nil || !strings.Contains(err.Error(), "is a socket") {
+		t.Fatalf("retain(socket) = %v", err)
 	}
 }
 

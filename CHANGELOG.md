@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The installation guide now states that Bubblewrap must be 64-bit: a 32-bit Bubblewrap refuses the 4 GiB tmpfs size before the sandbox starts. (English and Russian.)
 - The usage guides now say that the system files ABX mounts are read-only while base directories without a later mount stay writable scratch, matching the security guide. (English and Russian.)
 - The security guides now count the `/etc/passwd` accesses that `profile show` and `profile list` add when they discover system sources, instead of claiming profile commands make only the first two. (English and Russian.)
 - Fixed: packaging refuses a checkout that has a `.git` entry git cannot read, instead of silently skipping the release gates and labeling the archives with a clean version.

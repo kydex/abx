@@ -19,7 +19,7 @@ ABX requires:
 - a usable login shell from that passwd entry: a regular file executable by you, not writable by group or other, and without setuid/setgid/sticky bits;
 - a `/etc/passwd` that is a regular file not writable by group or other, without setuid/setgid/sticky bits: it names the account home used as the default storage base and the location of the `verify` sentinel. ABX does not require it to be owned by root.
 
-The published prebuilt binary targets `linux/amd64` (`x86_64`). Other Linux architectures can be built from source if the Go toolchain and dependencies support them. Cross-compiling to other operating systems is unsupported: the codebase uses Linux-only APIs and fails at compile time elsewhere.
+The published prebuilt binary targets `linux/amd64` (`x86_64`). Other Linux architectures can be built from source if the Go toolchain and dependencies support them. Cross-compiling to other operating systems is unsupported: the codebase uses Linux-only APIs and fails at compile time elsewhere. Bubblewrap must be 64-bit in practice: ABX requests 4 GiB tmpfs mounts, while a 32-bit Bubblewrap caps a single tmpfs at 2 GiB - 1 and refuses the arguments before the sandbox starts.
 
 Basic checks:
 

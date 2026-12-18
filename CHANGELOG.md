@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: a `verify` probe sentinel whose identity cannot be sampled is now removed instead of being left in the home directory.
 - Fixed: the data-base ancestor check now inspects every existing ancestor, so a world-writable directory without the sticky bit, or a setgid/setuid directory, above the nearest one is refused instead of silently trusted.
 
 ## 0.8.33

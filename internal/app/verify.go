@@ -240,9 +240,10 @@ func (p *probeFiles) create(home string) (string, error) {
 	info, err := f.Stat()
 	if err != nil {
 		// Register only after the identity sample exists: Close must never
-		// delete a path it cannot compare against the created file. The
-		// possible residue is covered by the best-effort cleanup rule.
-		return "", errors.Join(err, f.Close())
+		// delete a path it cannot compare against the created file. Remove
+		// the just-created file here instead; a failed removal is reported
+		// together with the original error.
+		return "", errors.Join(err, f.Close(), os.Remove(f.Name()))
 	}
 	p.files = append(p.files, probeFile{path: f.Name(), info: info})
 	if err = f.Close(); err != nil {

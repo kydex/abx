@@ -58,7 +58,7 @@ Inside the sandbox:
 - the working directory is `/home/agent`;
 - the host project is not mounted;
 - `/home/agent/.local/bin` and the mise shims directory are at the front of PATH, followed by `/home/agent/.bun/bin` and `/home/agent/bin`;
-- system directories are read-only.
+- the system files ABX mounts are read-only; base directories without a later mount stay writable scratch (see [Security](security.md)).
 
 Use a system-installed package manager that is visible inside the sandbox. For example, install OpenCode with Bun:
 

@@ -625,8 +625,7 @@ func TestPrivateOwnerAndSpecialModes(t *testing.T) {
 			t.Fatal(e)
 		}
 		if info.Mode()&(os.ModeSetgid|os.ModeSticky|os.ModeSetuid) == 0 {
-			t.Log("filesystem did not preserve special mode")
-			continue
+			t.Skipf("filesystem did not preserve special mode %v", mode)
 		}
 		if e = privateInfo(in.home, info, os.Getuid()); e == nil {
 			t.Fatal("special mode accepted")
@@ -874,6 +873,11 @@ func TestRetainNamesUnsupportedSourceKind(t *testing.T) {
 	defer listener.Close()
 	if err := in.retain(socket); err == nil || !strings.Contains(err.Error(), "is a socket") {
 		t.Fatalf("retain(socket) = %v", err)
+	}
+	// /dev/null is a character device on every Linux host: the device branch
+	// needs no privileges or test seam.
+	if err := in.retain("/dev/null"); err == nil || !strings.Contains(err.Error(), "is a device") {
+		t.Fatalf("retain(/dev/null) = %v", err)
 	}
 }
 

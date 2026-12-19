@@ -64,7 +64,7 @@ func TestVerificationRegistrationRemovesFileWhenStatFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := &probeFiles{}
-	if _, err := files.register(f); err == nil {
+	if _, err := files.registerAndClose(f); err == nil {
 		t.Fatal("registered a closed file")
 	}
 	if len(files.files) != 0 {

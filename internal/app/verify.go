@@ -237,13 +237,14 @@ func (p *probeFiles) create(home string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return p.register(f)
+	return p.registerAndClose(f)
 }
 
-// register samples the identity of an already created probe file and records
-// it for cleanup. On failure the file is removed: it was created by this call
-// and is not yet in p.files, so Close could never delete it.
-func (p *probeFiles) register(f *os.File) (string, error) {
+// registerAndClose samples the identity of an already created probe file,
+// records it for cleanup, and closes f in every outcome. On failure the file
+// is removed too: it was created by this call and is not yet in p.files, so
+// Close could never delete it.
+func (p *probeFiles) registerAndClose(f *os.File) (string, error) {
 	info, err := f.Stat()
 	if err != nil {
 		return "", errors.Join(err, f.Close(), os.Remove(f.Name()))

@@ -19,7 +19,7 @@ func TestVersionProbeTimeoutIsDiagnosed(t *testing.T) {
 	t.Cleanup(func() { bwrapProbeTimeout = 5 * time.Second })
 	dir := t.TempDir()
 	hang := filepath.Join(dir, "hang")
-	if err := os.WriteFile(hang, []byte("#!/bin/sh\nsleep 30\n"), 0o700); err != nil {
+	if err := os.WriteFile(hang, []byte("#!/bin/sh\nexec sleep 30\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()
@@ -70,7 +70,7 @@ func TestVersionProbeFailureKeepsUnderlyingError(t *testing.T) {
 func TestVersionProbeCallerDeadlineIsNotProbeBudget(t *testing.T) {
 	dir := t.TempDir()
 	hang := filepath.Join(dir, "hang")
-	if err := os.WriteFile(hang, []byte("#!/bin/sh\nsleep 30\n"), 0o700); err != nil {
+	if err := os.WriteFile(hang, []byte("#!/bin/sh\nexec sleep 30\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)

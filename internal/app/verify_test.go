@@ -209,9 +209,10 @@ func TestVerifyInputAcceptsExactProbeLimit(t *testing.T) {
 	}
 }
 
-// Paths and environment values go through JSON on their way to the probe, so
-// invalid UTF-8 in any of the expected fields must be refused with a named
-// error instead of being silently mangled by the encoder.
+// Paths go through JSON on their way to the probe, so invalid UTF-8 in the
+// expected paths must be refused with a named error. Environment values are
+// compared lossily by design (see sanitizeEnvironment), so they are not part
+// of this table.
 func TestVerifyInputRejectsNonUTF8Paths(t *testing.T) {
 	invalid := string([]byte{'/', 't', 'm', 'p', '/', 0xff})
 	base := probe.Expected{

@@ -38,7 +38,7 @@ Packaging runs after the tag exists (see *Publish a version*, step 5): the relea
 
 Release mode also rejects a nonempty `## Unreleased` section, requires at least one bullet under the `## X.Y.Z` heading, and requires the tag to be an annotated tag object, not a lightweight tag.
 
-Plain builds (`go build`, `make build-check`, `go test`) are not gated: only archive creation requires the tag. Outside a git work tree the script warns and packages the directory as-is.
+Plain builds (`go build`, `make build-check`, `go test`) are not gated: only archive creation requires the tag. Outside a git work tree the script warns and packages the directory as-is. Release packaging also refuses a directory that has a `.git` entry git cannot read (for example a checkout owned by another user): skipping the release gates there would label unreviewed contents with a clean version. `--check` still warns and packages as-is.
 
 It creates:
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The release guide now says packaging warns whenever the directory is not the top level of a git work tree, and that release packaging refuses both an unreadable `.git` entry and a mismatched git top level. (English and Russian.)
+- The release guide now says packaging warns whenever the directory is not the top level of a git work tree, and that release packaging refuses an unreadable or dangling `.git` entry. (English and Russian.)
 - Fixed: release packaging also refuses a dangling `.git` entry instead of skipping the release gates.
 - Fixed: the owner comparison now uses the kernel uid as uint32, matching 32-bit builds; resolving a uid at or above 2^31 from passwd remains unsupported there.
 - Fixed: the source-archive smoke check now requires the tools `make check` runs (`package.sh`, `package-smoke.sh`, `check-links.py`), so an archive missing any of them fails instead of printing ok.

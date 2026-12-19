@@ -254,6 +254,20 @@ func TestPrivatePathsCoverSandboxMounts(t *testing.T) {
 	}
 }
 
+// The exported list is a defensive copy: a caller that edits it must not
+// change the policy decode and check read from.
+func TestPrivateIdentityPathsReturnsACopy(t *testing.T) {
+	got := PrivateIdentityPaths()
+	if len(got) == 0 {
+		t.Fatal("empty private path list")
+	}
+	first := got[0]
+	got[0] = "/mutated"
+	if privateIdentityPaths[0] != first {
+		t.Fatalf("caller mutation reached the package list: %q", privateIdentityPaths[0])
+	}
+}
+
 func TestCleanPathMatchesSandbox(t *testing.T) {
 	// Probe keeps its own copy of the predicate instead of importing it;
 	// a one-sided edit must fail here rather than drift silently.

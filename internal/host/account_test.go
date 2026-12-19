@@ -76,8 +76,8 @@ func TestAccountFromPasswd(t *testing.T) {
 	// container images with runAsUser and NFS uid-mapping would not break;
 	// ABX is for real hosts, where the passwd home belongs to the invoking
 	// user, and a home owned by somebody else is one somebody else can replace.
-	if _, err := accountFromPasswd(60000, "tester", link); err == nil ||
-		!strings.Contains(err.Error(), "not by uid 60000") {
+	if _, err := accountFromPasswd(os.Getuid()+1, "tester", link); err == nil ||
+		!strings.Contains(err.Error(), "not by uid") {
 		t.Errorf("foreign uid accepted: %v", err)
 	}
 	wide := filepath.Join(filepath.Dir(home), "wide-home")

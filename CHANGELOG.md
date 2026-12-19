@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the source-archive smoke check now requires the packaging shell tools, so an archive with an empty `scripts/` directory fails instead of printing ok.
 - The usage and security guides now describe the data-base ancestor rule as it is: every existing ancestor is checked for world-writability (unless sticky) and setuid/setgid bits, and only the nearest one must belong to the invoking user. (English and Russian.)
 - The installation guide now states that Bubblewrap must be 64-bit: a 32-bit Bubblewrap refuses the 4 GiB tmpfs size before the sandbox starts. (English and Russian.)
 - The usage guides now say that the system files ABX mounts are read-only while base directories without a later mount stay writable scratch, matching the security guide. (English and Russian.)

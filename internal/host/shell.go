@@ -38,8 +38,8 @@ func resolveShellFrom(uid int, passwdFile string) Selection {
 // explicit because the outcomes differ: a shell whose path is fine but whose
 // target left the mounts needs both named, while an invisible path is the
 // whole story.
-func resolveFrom(uid int, passwdPath string, visible func(string) bool) Selection {
-	path, err := shellFromPasswd(uid, passwdPath)
+func resolveFrom(uid int, passwdFile string, visible func(string) bool) Selection {
+	path, err := shellFromPasswd(uid, passwdFile)
 	if err != nil {
 		return Selection{Reason: err.Error()}
 	}

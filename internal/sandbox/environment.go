@@ -88,19 +88,21 @@ func allowlistedHost(host []string) map[string]string {
 	return out
 }
 
+// fixedSessionNames lists the variables Session always sets itself. The
+// values are assembled in Session; fixedSessionName and the tests read this
+// one list, so a name cannot be added to the predicate alone.
+var fixedSessionNames = []string{
+	"HOME", "USER", "LOGNAME", "SHELL", "PWD", "TMPDIR",
+	"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+	"XDG_STATE_HOME", "XDG_RUNTIME_DIR", "BUN_INSTALL",
+	"NPM_CONFIG_PREFIX", "PATH",
+}
+
 // fixedSessionName reports names Session always sets itself. Validate reuses
 // it so the environment policy and the structural check cannot drift apart;
 // environment_test pins that Session output stays within this set.
 func fixedSessionName(name string) bool {
-	switch name {
-	case "HOME", "USER", "LOGNAME", "SHELL", "PWD", "TMPDIR",
-		"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
-		"XDG_STATE_HOME", "XDG_RUNTIME_DIR", "BUN_INSTALL",
-		"NPM_CONFIG_PREFIX", "PATH":
-		return true
-	default:
-		return false
-	}
+	return slices.Contains(fixedSessionNames, name)
 }
 
 func allowed(key string) bool {

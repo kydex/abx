@@ -122,9 +122,18 @@ func TestSessionNamesMatchValidatorPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	seen := map[string]bool{}
 	for _, e := range entries {
+		seen[e.Name] = true
 		if !allowed(e.Name) && !fixedSessionName(e.Name) {
 			t.Fatalf("session variable outside validator policy: %#v", e)
+		}
+	}
+	// The reverse direction: every name the predicate accepts must really be
+	// set by Session, so adding one to only one of the two places fails.
+	for _, name := range fixedSessionNames {
+		if !seen[name] {
+			t.Errorf("fixedSessionName accepts %q but Session does not set it", name)
 		}
 	}
 }

@@ -132,6 +132,12 @@ const MaxInputBytes = 65536
 // also not be a separate mountpoint.
 var privateIdentityPaths = []string{"/tmp", "/var/tmp", "/run", "/dev", "/proc", "/dev/shm"}
 
+// PrivateIdentityPaths returns the private objects whose host identity is
+// recorded. The caller must not modify the result.
+func PrivateIdentityPaths() []string {
+	return slices.Clone(privateIdentityPaths)
+}
+
 const runtimeDirectory = "/run/user"
 
 func decode(raw string) (Expected, error) {

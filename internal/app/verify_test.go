@@ -178,6 +178,37 @@ func TestVerifyInputRefusesOversizedPayload(t *testing.T) {
 	}
 }
 
+// The probe limit is inclusive: exactly MaxInputBytes is accepted, one byte
+// more is refused before the sandbox starts.
+func TestVerifyInputAcceptsExactProbeLimit(t *testing.T) {
+	home := t.TempDir()
+	e := probe.Expected{
+		Home:        home,
+		Sentinel:    filepath.Join(home, ".abx-verify-1"),
+		Environment: []string{"LC_A="},
+		ReadOnly:    []string{"/usr"},
+	}
+	raw, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Environment[0] = "LC_A=" + strings.Repeat("x", probe.MaxInputBytes-len(raw))
+	raw, err = json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw) != probe.MaxInputBytes {
+		t.Fatalf("payload is %d bytes, want exactly %d", len(raw), probe.MaxInputBytes)
+	}
+	if _, err := verifyInput(e); err != nil {
+		t.Fatalf("exactly at the limit refused: %v", err)
+	}
+	e.Environment[0] += "x"
+	if _, err := verifyInput(e); err == nil || !strings.Contains(err.Error(), "byte probe limit") {
+		t.Fatalf("one byte over the limit = %v", err)
+	}
+}
+
 // Paths and environment values go through JSON on their way to the probe, so
 // invalid UTF-8 in any of the expected fields must be refused with a named
 // error instead of being silently mangled by the encoder.

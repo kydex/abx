@@ -102,6 +102,48 @@ func TestPrivateProbeRejectsOversizedValidJSON(t *testing.T) {
 	}
 }
 
+// The limit is inclusive: exactly MaxInputBytes is accepted, one byte more is
+// not. Without this, an off-by-one in the comparison passes the whole suite.
+func TestDecodeAcceptsExactInputLimit(t *testing.T) {
+	e := Expected{
+		Home:        "/home/agent",
+		Sentinel:    "/home/agent/.abx-verify-1",
+		Environment: []string{"LC_A="},
+		ReadOnly:    []string{"/usr"},
+		Objects:     map[string]Identity{},
+		Namespaces:  map[string]string{},
+	}
+	for _, name := range NamespaceNames() {
+		e.Namespaces[name] = "1"
+	}
+	for _, p := range append([]string{e.Home}, privateIdentityPaths...) {
+		e.Objects[p] = Identity{Inode: 1}
+	}
+	raw, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.Environment[0] = "LC_A=" + strings.Repeat("x", MaxInputBytes-len(raw))
+	raw, err = json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(raw) != MaxInputBytes {
+		t.Fatalf("payload is %d bytes, want exactly %d", len(raw), MaxInputBytes)
+	}
+	if _, err := decode(string(raw)); err != nil {
+		t.Fatalf("exactly at the limit refused: %v", err)
+	}
+	e.Environment[0] += "x"
+	raw, err = json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := decode(string(raw)); err == nil {
+		t.Fatal("accepted one byte over the limit")
+	}
+}
+
 func TestRunComposesGateDecodeAndReport(t *testing.T) {
 	// The three glue lines of Run execute only on a live host; here the gate
 	// and the observer are substituted so the composition itself is pinned:

@@ -4,7 +4,7 @@
 
 - The release guide now says packaging warns whenever the directory is not the top level of a git work tree, and that release packaging refuses both an unreadable `.git` entry and a mismatched git top level. (English and Russian.)
 - Fixed: release packaging also refuses a dangling `.git` entry instead of skipping the release gates.
-- Fixed: the owner check now compares the kernel uid in uint32, so a uid at or above 2^31 is no longer rejected on 32-bit builds.
+- Fixed: the owner comparison now uses the kernel uid as uint32, matching 32-bit builds; resolving a uid at or above 2^31 from passwd remains unsupported there.
 - Fixed: the source-archive smoke check now requires the tools `make check` runs (`package.sh`, `package-smoke.sh`, `check-links.py`), so an archive missing any of them fails instead of printing ok.
 - The usage and security guides now describe the data-base ancestor rule as it is: every existing ancestor is checked for world-writability (unless sticky) and setuid/setgid bits, and only the nearest one must belong to the invoking user. (English and Russian.)
 - The installation guide now states that Bubblewrap must be 64-bit: a 32-bit Bubblewrap refuses the 4 GiB tmpfs size before the sandbox starts. (English and Russian.)

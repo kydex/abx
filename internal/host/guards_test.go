@@ -672,15 +672,17 @@ func (f fakeFileInfo) Sys() any           { return f.stat }
 
 // A high uid must compare equal on both 32- and 64-bit builds: on 32-bit Go
 // int(uid) is negative for uid >= 2^31, so the comparison is done in uint32.
+// int(int32(raw)) is exactly the negative int a 32-bit os.Getuid returns, so
+// the test also reds on amd64 when the comparison goes back to int64.
 func TestOwnedByComparesTheFullUID(t *testing.T) {
 	const owner = 4_000_000_000
 	info := fakeFileInfo{mode: os.ModeDir | 0o700, stat: &syscall.Stat_t{Uid: owner}}
 	var raw uint32 = owner
-	if !ownedBy(info, int(raw)) {
+	if !ownedBy(info, int(int32(raw))) {
 		t.Fatal("own uid rejected")
 	}
 	raw--
-	if ownedBy(info, int(raw)) {
+	if ownedBy(info, int(int32(raw))) {
 		t.Fatal("foreign uid accepted")
 	}
 }

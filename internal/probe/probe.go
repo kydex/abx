@@ -133,7 +133,7 @@ const MaxInputBytes = 65536
 var privateIdentityPaths = []string{"/tmp", "/var/tmp", "/run", "/dev", "/proc", "/dev/shm"}
 
 // PrivateIdentityPaths returns the private objects whose host identity is
-// recorded. The caller must not modify the result.
+// recorded. It returns a copy: modifying it does not affect the probe.
 func PrivateIdentityPaths() []string {
 	return slices.Clone(privateIdentityPaths)
 }

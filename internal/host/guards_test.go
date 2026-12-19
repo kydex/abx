@@ -642,6 +642,20 @@ func TestCheckDataBaseOwnerInspectsAncestorsAboveNearest(t *testing.T) {
 	}
 }
 
+// The absolute-path guard is unreachable from production callers, so only a
+// direct test can notice its removal; without it a relative path is silently
+// treated as rooted at /.
+func TestCanonicalSensitiveTreePathsRejectsRelative(t *testing.T) {
+	if _, err := canonicalSensitiveTreePaths("relative/path"); err == nil ||
+		!strings.Contains(err.Error(), "path is not absolute") {
+		t.Fatalf("relative path = %v", err)
+	}
+	if _, err := canonicalSensitiveTree(""); err == nil ||
+		!strings.Contains(err.Error(), "path is not absolute") {
+		t.Fatalf("empty path = %v", err)
+	}
+}
+
 // Retaining the same path twice must keep one descriptor, not two. Without the
 // dedup the second open overwrites the map entry and the first descriptor is
 // lost: it stays open for the life of the process and never reaches Close.

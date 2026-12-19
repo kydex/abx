@@ -334,11 +334,24 @@ func TestVersionCommand(t *testing.T) {
 }
 
 // Help text is the whole documentation that exists before any command runs; it
-// must reach empty arguments and "help" alike, and name every command the
-// parser accepts.
+// must reach empty arguments and "help" alike. The command lines are pinned
+// exactly in both directions: a line missing from the help text fails, and a
+// new "  abx " line not listed here fails until it is reviewed.
 func TestHelpDescribesEveryParsedCommand(t *testing.T) {
 	if os.Getuid() == 0 || os.Geteuid() == 0 || os.Geteuid() != os.Getuid() {
 		t.Skip("public CLI requires a non-root user")
+	}
+	want := []string{
+		"  abx profile create <profile>",
+		"  abx profile show <profile>",
+		"  abx profile list",
+		"  abx run <profile> [-- <argument>...]",
+		"  abx shell <profile>",
+		"  abx work <profile>",
+		"  abx inspect <profile>",
+		"  abx verify <profile>",
+		"  abx help | -h | --help",
+		"  abx version | -v | --version",
 	}
 	for _, args := range [][]string{nil, {"help"}} {
 		var out, stderr bytes.Buffer
@@ -346,12 +359,15 @@ func TestHelpDescribesEveryParsedCommand(t *testing.T) {
 		if status != 0 || stderr.Len() != 0 {
 			t.Fatalf("help args %q: status=%d stderr=%q", args, status, stderr.String())
 		}
-		if out.Len() == 0 {
-			t.Fatalf("help args %q: no output", args)
+		lines := strings.Split(out.String(), "\n")
+		for _, line := range want {
+			if !slices.Contains(lines, line) {
+				t.Errorf("help args %q: missing command line %q", args, line)
+			}
 		}
-		for _, kind := range []cli.Kind{cli.ProfileCreate, cli.ProfileShow, cli.ProfileList, cli.Run, cli.Shell, cli.Work, cli.Inspect, cli.Verify, cli.Help, cli.Version} {
-			if !strings.Contains(out.String(), string(kind)) {
-				t.Errorf("help args %q: does not mention %q", args, kind)
+		for _, line := range lines {
+			if strings.HasPrefix(line, "  abx ") && !slices.Contains(want, line) {
+				t.Errorf("help args %q: unexpected command line %q", args, line)
 			}
 		}
 	}

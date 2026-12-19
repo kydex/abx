@@ -68,7 +68,7 @@ fi
 if git -C "$root" rev-parse --is-inside-work-tree >/dev/null 2>&1 &&
     [[ $(git -C "$root" rev-parse --show-toplevel) == "$root" ]]; then
     in_git=true
-elif [ -e "$root/.git" ] && [ "$mode" = release ]; then
+elif [ "$mode" = release ] && { [ -e "$root/.git" ] || [ -L "$root/.git" ]; }; then
     printf 'error: %s has a .git entry but git cannot read it; refusing to skip the release gates\n' "$root" >&2
     exit 2
 else

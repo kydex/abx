@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.34
 
 - The release guide now says packaging warns whenever the directory is not the top level of a git work tree, and that release packaging refuses an unreadable or dangling `.git` entry. (English and Russian.)
 - Fixed: release packaging also refuses a dangling `.git` entry instead of skipping the release gates.

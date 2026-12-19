@@ -194,10 +194,11 @@ for name in "abx-$version-linux-amd64" "abx-$version-source"; do
 done
 # Packaging must keep every shell and Python tool at mode 0755 in the source
 # archive. "executable" alone would also accept 0700, 0750 or 0777, and 0755 is
-# the mode the project promises for scripts/*.sh. The two shell tools are
-# required first: an archive with an empty scripts/ would otherwise make the
-# mode loop below check nothing and still print ok.
-for required in scripts/package.sh scripts/package-smoke.sh; do
+# the mode the project promises for scripts/*.sh. The tools that make check
+# runs from the source tree are required first: an archive with an empty (or
+# partial) scripts/ would otherwise make the mode loop below check nothing and
+# still print ok.
+for required in scripts/package.sh scripts/package-smoke.sh scripts/check-links.py; do
     if [ ! -f "$work/abx-$version-source/$required" ]; then
         printf 'error: %s is missing from the source archive\n' "$required" >&2
         exit 1

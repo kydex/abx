@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -620,25 +622,66 @@ func TestCheckDataBaseOwnerInspectsAncestorsAboveNearest(t *testing.T) {
 		t.Fatal(err)
 	}
 	uid := os.Getuid()
-	if err := os.Chmod(base, 0o777); err != nil {
-		t.Fatal(err)
+	setMode := func(t *testing.T, mode os.FileMode) {
+		t.Helper()
+		if err := os.Chmod(base, mode); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		special := os.ModeSticky | os.ModeSetgid | os.ModeSetuid
+		if info.Mode().Perm() != mode.Perm() || info.Mode()&special != mode&special {
+			t.Skipf("filesystem did not preserve mode %v", mode)
+		}
 	}
-	if err := checkDataBaseOwner(mid, uid); err == nil ||
-		!strings.Contains(err.Error(), "world-writable") {
-		t.Fatalf("world-writable grandparent accepted: %v", err)
+	t.Run("world-writable grandparent", func(t *testing.T) {
+		setMode(t, 0o777)
+		if err := checkDataBaseOwner(mid, uid); err == nil ||
+			!strings.Contains(err.Error(), "world-writable") {
+			t.Fatalf("world-writable grandparent accepted: %v", err)
+		}
+	})
+	t.Run("sticky grandparent", func(t *testing.T) {
+		setMode(t, os.ModeSticky|0o777)
+		if err := checkDataBaseOwner(mid, uid); err != nil {
+			t.Fatalf("sticky grandparent refused: %v", err)
+		}
+	})
+	t.Run("setgid grandparent", func(t *testing.T) {
+		setMode(t, os.ModeSetgid|0o755)
+		if err := checkDataBaseOwner(mid, uid); err == nil ||
+			!strings.Contains(err.Error(), "setuid or setgid") {
+			t.Fatalf("setgid grandparent accepted: %v", err)
+		}
+	})
+}
+
+type fakeFileInfo struct {
+	mode os.FileMode
+	stat *syscall.Stat_t
+}
+
+func (f fakeFileInfo) Name() string       { return "fake" }
+func (f fakeFileInfo) Size() int64        { return 0 }
+func (f fakeFileInfo) Mode() os.FileMode  { return f.mode }
+func (f fakeFileInfo) ModTime() time.Time { return time.Time{} }
+func (f fakeFileInfo) IsDir() bool        { return f.mode.IsDir() }
+func (f fakeFileInfo) Sys() any           { return f.stat }
+
+// A high uid must compare equal on both 32- and 64-bit builds: on 32-bit Go
+// int(uid) is negative for uid >= 2^31, so the comparison is done in uint32.
+func TestOwnedByComparesTheFullUID(t *testing.T) {
+	const owner = 4_000_000_000
+	info := fakeFileInfo{mode: os.ModeDir | 0o700, stat: &syscall.Stat_t{Uid: owner}}
+	var raw uint32 = owner
+	if !ownedBy(info, int(raw)) {
+		t.Fatal("own uid rejected")
 	}
-	if err := os.Chmod(base, os.ModeSticky|0o777); err != nil {
-		t.Fatal(err)
-	}
-	if err := checkDataBaseOwner(mid, uid); err != nil {
-		t.Fatalf("sticky grandparent refused: %v", err)
-	}
-	if err := os.Chmod(base, os.ModeSetgid|0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := checkDataBaseOwner(mid, uid); err == nil ||
-		!strings.Contains(err.Error(), "setuid or setgid") {
-		t.Fatalf("setgid grandparent accepted: %v", err)
+	raw--
+	if ownedBy(info, int(raw)) {
+		t.Fatal("foreign uid accepted")
 	}
 }
 

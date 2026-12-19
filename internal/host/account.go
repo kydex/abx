@@ -182,6 +182,19 @@ func canonicalizeExisting(path string) (string, error) {
 	}
 }
 
+// ownerUID is the file owner as the kernel reports it.
+func ownerUID(info os.FileInfo) uint32 {
+	return info.Sys().(*syscall.Stat_t).Uid
+}
+
+// ownedBy compares the file owner with uid in uint32. On 32-bit Go, int(uid)
+// is negative for uid >= 2^31, so an int64 comparison would reject the user's
+// own directory; converting both sides to uint32 keeps the kernel's value.
+func ownedBy(info os.FileInfo, uid int) bool {
+	// #nosec G115 -- uid_t is uint32; os.Getuid returns that same value as int.
+	return ownerUID(info) == uint32(uid)
+}
+
 // checkHomeTrust pins both preconditions for the account home: it must belong
 // to the invoking user and must not be world-writable. Group-writable homes are
 // accepted under the same team policy as the data-base ancestors; "no local
@@ -196,9 +209,8 @@ func checkHomeTrust(info os.FileInfo, home string, uid int) error {
 	if info.Mode().Perm()&0o002 != 0 {
 		return fmt.Errorf("passwd home %q is world-writable", home)
 	}
-	st := info.Sys().(*syscall.Stat_t)
-	if int(st.Uid) != uid {
-		return fmt.Errorf("passwd home %q is owned by uid %d, not by uid %d", home, st.Uid, uid)
+	if !ownedBy(info, uid) {
+		return fmt.Errorf("passwd home %q is owned by uid %d, not by uid %d", home, ownerUID(info), uid)
 	}
 	return nil
 }
@@ -215,18 +227,17 @@ func checkHomeTrust(info os.FileInfo, home string, uid int) error {
 // policy, not an attack, and refusing it breaks umask-002 machines wholesale.
 func checkDataBaseOwner(canonicalBase string, uid int) error {
 	current := canonicalBase
-	nearest := true
+	first := true
 	for {
 		info, err := os.Stat(current)
 		if err == nil {
 			if !info.IsDir() {
 				return fmt.Errorf("data base ancestor %q is not a directory", current)
 			}
-			st := info.Sys().(*syscall.Stat_t)
-			if nearest && int(st.Uid) != uid {
+			if first && !ownedBy(info, uid) {
 				return fmt.Errorf("data base ancestor %q is not owned by the invoking user", current)
 			}
-			nearest = false
+			first = false
 			// Only world-writable ancestors are rejected: group-writable is a
 			// deliberate team policy (umask 002, shared groups, dotfile
 			// managers) and the sticky bit is the container's own answer to it.
@@ -246,12 +257,11 @@ func checkDataBaseOwner(canonicalBase string, uid int) error {
 		}
 		parent := filepath.Dir(current)
 		if parent == current {
-			break
+			if first {
+				return fmt.Errorf("no existing ancestor for data base %q", canonicalBase)
+			}
+			return nil
 		}
 		current = parent
 	}
-	if nearest {
-		return fmt.Errorf("no existing ancestor for data base %q", canonicalBase)
-	}
-	return nil
 }

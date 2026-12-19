@@ -617,19 +617,21 @@ func TestPrivateOwnerAndSpecialModes(t *testing.T) {
 		t.Fatal("wrong expected owner accepted")
 	}
 	for _, mode := range []os.FileMode{0o700 | os.ModeSetgid, 0o700 | os.ModeSticky, 0o700 | os.ModeSetuid} {
-		if e = os.Chmod(in.home, mode); e != nil {
-			t.Fatal(e)
-		}
-		info, e = os.Stat(in.home)
-		if e != nil {
-			t.Fatal(e)
-		}
-		if info.Mode()&(os.ModeSetgid|os.ModeSticky|os.ModeSetuid) == 0 {
-			t.Skipf("filesystem did not preserve special mode %v", mode)
-		}
-		if e = privateInfo(in.home, info, os.Getuid()); e == nil {
-			t.Fatal("special mode accepted")
-		}
+		t.Run(mode.String(), func(t *testing.T) {
+			if err := os.Chmod(in.home, mode); err != nil {
+				t.Fatal(err)
+			}
+			info, err := os.Stat(in.home)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Mode()&(os.ModeSetgid|os.ModeSticky|os.ModeSetuid) == 0 {
+				t.Skipf("filesystem did not preserve special mode %v", mode)
+			}
+			if err = privateInfo(in.home, info, os.Getuid()); err == nil {
+				t.Fatal("special mode accepted")
+			}
+		})
 	}
 }
 
@@ -844,41 +846,51 @@ func TestDiagnosticReasonsForInvalidProfileObjects(t *testing.T) {
 
 // A symlink where a profile or data directory is expected is a common layout
 // (the real directory moved to another disk). The refusal must name the
-// symlink instead of the generic unsupported-source text.
+// symlink instead of the generic unsupported-source text. Subtests keep one
+// unavailable kind (a fifo or socket may be forbidden) from cancelling the
+// checks of the others.
 func TestRetainNamesUnsupportedSourceKind(t *testing.T) {
 	in := fixture(t)
-	real := filepath.Join(t.TempDir(), "real")
-	if err := os.Mkdir(real, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(real, link); err != nil {
-		t.Fatal(err)
-	}
-	if err := in.retain(link); err == nil || !strings.Contains(err.Error(), "is a symlink") {
-		t.Fatalf("retain(symlink) = %v", err)
-	}
-	fifo := filepath.Join(t.TempDir(), "fifo")
-	if err := unix.Mkfifo(fifo, 0o600); err != nil {
-		t.Skipf("mkfifo: %v", err)
-	}
-	if err := in.retain(fifo); err == nil || !strings.Contains(err.Error(), "is a named pipe") {
-		t.Fatalf("retain(fifo) = %v", err)
-	}
-	socket := filepath.Join(t.TempDir(), "socket")
-	listener, err := net.Listen("unix", socket)
-	if err != nil {
-		t.Skipf("unix socket: %v", err)
-	}
-	defer listener.Close()
-	if err := in.retain(socket); err == nil || !strings.Contains(err.Error(), "is a socket") {
-		t.Fatalf("retain(socket) = %v", err)
-	}
-	// /dev/null is a character device on every Linux host: the device branch
-	// needs no privileges or test seam.
-	if err := in.retain("/dev/null"); err == nil || !strings.Contains(err.Error(), "is a device") {
-		t.Fatalf("retain(/dev/null) = %v", err)
-	}
+	t.Run("symlink", func(t *testing.T) {
+		real := filepath.Join(t.TempDir(), "real")
+		if err := os.Mkdir(real, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		link := filepath.Join(t.TempDir(), "link")
+		if err := os.Symlink(real, link); err != nil {
+			t.Fatal(err)
+		}
+		if err := in.retain(link); err == nil || !strings.Contains(err.Error(), "is a symlink") {
+			t.Fatalf("retain(symlink) = %v", err)
+		}
+	})
+	t.Run("fifo", func(t *testing.T) {
+		fifo := filepath.Join(t.TempDir(), "fifo")
+		if err := unix.Mkfifo(fifo, 0o600); err != nil {
+			t.Skipf("mkfifo: %v", err)
+		}
+		if err := in.retain(fifo); err == nil || !strings.Contains(err.Error(), "is a named pipe") {
+			t.Fatalf("retain(fifo) = %v", err)
+		}
+	})
+	t.Run("socket", func(t *testing.T) {
+		socket := filepath.Join(t.TempDir(), "socket")
+		listener, err := net.Listen("unix", socket)
+		if err != nil {
+			t.Skipf("unix socket: %v", err)
+		}
+		defer listener.Close()
+		if err := in.retain(socket); err == nil || !strings.Contains(err.Error(), "is a socket") {
+			t.Fatalf("retain(socket) = %v", err)
+		}
+	})
+	t.Run("device", func(t *testing.T) {
+		// /dev/null is a character device on every Linux host: no privileges
+		// or test seam needed.
+		if err := in.retain("/dev/null"); err == nil || !strings.Contains(err.Error(), "is a device") {
+			t.Fatalf("retain(/dev/null) = %v", err)
+		}
+	})
 }
 
 // The agent is executed in the same trust position as the login shell, so the

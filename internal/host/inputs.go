@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 
 	"github.com/kydex/abx/internal/profile"
 	"golang.org/x/sys/unix"
@@ -152,8 +151,7 @@ func privateInfo(path string, info os.FileInfo, uid int) error {
 	if info.Mode().Perm() != 0o700 || info.Mode()&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky) != 0 {
 		return fmt.Errorf("private directory %q must have exact mode 0700", path)
 	}
-	st := info.Sys().(*syscall.Stat_t)
-	if int64(st.Uid) != int64(uid) {
+	if !ownedBy(info, uid) {
 		return fmt.Errorf("private directory %q has wrong owner", path)
 	}
 	return nil

@@ -605,22 +605,26 @@ func TestValidateVerificationProbePolicy(t *testing.T) {
 	}
 
 	// A truncated mount list must be refused with a diagnostic, not panic on
-	// the slice bound: exact capacity makes the omitted operand reachable.
-	truncated, err := BuildVerification(input)
+	// the slice bound. Every truncation length is covered: exact capacity
+	// makes each omitted operand reachable, and the mutation sweep cannot see
+	// single operands.
+	full, err := BuildVerification(input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	truncated.mounts = append([]Mount(nil), truncated.mounts[:len(baseMounts())-1]...)
-	if err := truncated.Validate(); err == nil {
-		t.Fatal("accepted plan with truncated base mounts")
-	}
-	shortSystem, err := BuildVerification(input)
-	if err != nil {
-		t.Fatal(err)
-	}
-	shortSystem.mounts = append([]Mount(nil), shortSystem.mounts[:len(baseMounts())+len(shortSystem.expected.system)-1]...)
-	if err := shortSystem.Validate(); err == nil {
-		t.Fatal("accepted plan shorter than its system mounts")
+	for n := len(baseMounts()) - 1; n < len(full.mounts); n++ {
+		truncated := full
+		truncated.mounts = append([]Mount(nil), full.mounts[:n]...)
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Errorf("truncation at %d panics: %v", n, r)
+				}
+			}()
+			if err := truncated.Validate(); err == nil {
+				t.Errorf("accepted plan truncated at %d of %d mounts", n, len(full.mounts))
+			}
+		}()
 	}
 
 	normal, err := Build(testInput(t, Run))

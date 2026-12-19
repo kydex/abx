@@ -122,18 +122,28 @@ func TestSessionNamesMatchValidatorPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seen := map[string]bool{}
 	for _, e := range entries {
-		seen[e.Name] = true
 		if !allowed(e.Name) && !fixedSessionName(e.Name) {
 			t.Fatalf("session variable outside validator policy: %#v", e)
 		}
 	}
-	// The reverse direction: every name the predicate accepts must really be
-	// set by Session, so adding one to only one of the two places fails.
+	// The reverse direction runs without host values: with TERM in the
+	// fixture, adding an allowlisted name to only one of the two places would
+	// still look present.
+	clean, err := Session("tester", "/bin/sh", "/workspace", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, e := range clean {
+		seen[e.Name] = true
+	}
 	for _, name := range fixedSessionNames {
 		if !seen[name] {
 			t.Errorf("fixedSessionName accepts %q but Session does not set it", name)
+		}
+		if allowed(name) {
+			t.Errorf("fixed name %q is also allowlisted", name)
 		}
 	}
 }
@@ -142,7 +152,6 @@ func FuzzSession(f *testing.F) {
 	f.Add("tester", "/usr/bin/bash", "/workspace", "TERM=xterm")
 	f.Add("", "", "", "")
 	f.Add("u", "/bin/sh", "/home/agent", "LC_ALL=C.UTF-8")
-	fixed := map[string]bool{"HOME": true, "USER": true, "LOGNAME": true, "SHELL": true, "PWD": true, "TMPDIR": true, "XDG_CONFIG_HOME": true, "XDG_DATA_HOME": true, "XDG_CACHE_HOME": true, "XDG_STATE_HOME": true, "XDG_RUNTIME_DIR": true, "BUN_INSTALL": true, "NPM_CONFIG_PREFIX": true, "PATH": true}
 	f.Fuzz(func(t *testing.T, username, shell, cwd, host string) {
 		entries, err := Session(username, shell, cwd, []string{host})
 		if err != nil {
@@ -165,7 +174,7 @@ func FuzzSession(f *testing.F) {
 			if strings.ContainsRune(e.Value, 0) {
 				t.Fatalf("NUL in session value: %#v", e)
 			}
-			if !allowed(e.Name) && !fixed[e.Name] {
+			if !allowed(e.Name) && !fixedSessionName(e.Name) {
 				t.Fatalf("non-allowlisted session variable: %#v", e)
 			}
 		}

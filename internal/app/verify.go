@@ -185,7 +185,7 @@ func verifyInput(expected probe.Expected) ([]byte, error) {
 
 func observeHost(home string, input sandbox.Input) (probe.Expected, error) {
 	e := probe.Expected{Home: home, Objects: map[string]probe.Identity{}, Skills: input.Skills != ""}
-	for _, p := range []string{home, "/tmp", "/var/tmp", "/run", "/dev", "/proc", "/dev/shm"} {
+	for _, p := range append([]string{home}, probe.PrivateIdentityPaths()...) {
 		id, err := probe.Identify(p)
 		if err != nil {
 			return e, err
@@ -237,12 +237,15 @@ func (p *probeFiles) create(home string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return p.register(f)
+}
+
+// register samples the identity of an already created probe file and records
+// it for cleanup. On failure the file is removed: it was created by this call
+// and is not yet in p.files, so Close could never delete it.
+func (p *probeFiles) register(f *os.File) (string, error) {
 	info, err := f.Stat()
 	if err != nil {
-		// Register only after the identity sample exists: Close must never
-		// delete a path it cannot compare against the created file. Remove
-		// the just-created file here instead; a failed removal is reported
-		// together with the original error.
 		return "", errors.Join(err, f.Close(), os.Remove(f.Name()))
 	}
 	p.files = append(p.files, probeFile{path: f.Name(), info: info})

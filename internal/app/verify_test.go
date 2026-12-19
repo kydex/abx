@@ -51,6 +51,30 @@ func TestVerificationFilesCleanUpAfterSuccessOrLaterFailure(t *testing.T) {
 	}
 }
 
+// A file whose identity cannot be sampled must not be registered for later
+// cleanup, and must not be left behind either.
+func TestVerificationRegistrationRemovesFileWhenStatFails(t *testing.T) {
+	home := t.TempDir()
+	path := filepath.Join(home, ".abx-verify-closed")
+	f, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	files := &probeFiles{}
+	if _, err := files.register(f); err == nil {
+		t.Fatal("registered a closed file")
+	}
+	if len(files.files) != 0 {
+		t.Fatal("failed registration was recorded")
+	}
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatalf("file left behind: %v", err)
+	}
+}
+
 func TestVerificationCleanupDoesNotDeleteReplacement(t *testing.T) {
 	home := t.TempDir()
 	files := &probeFiles{}
